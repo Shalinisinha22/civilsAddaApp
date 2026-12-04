@@ -113,11 +113,16 @@ export const api = {
         method: 'POST',
         body: JSON.stringify({ otp }),
       }),
-    login: (phoneNumber: string, password: string) =>
-      apiRequest<{ user: any; token: string }>('/auth/login', {
+    login: (identifier: string, password: string) => {
+      const trimmed = identifier.trim();
+      const payload = trimmed.includes('@')
+        ? { email: trimmed.toLowerCase(), password }
+        : { phoneNumber: trimmed, password };
+      return apiRequest<{ user: any; token: string }>('/auth/login', {
         method: 'POST',
-        body: JSON.stringify({ phoneNumber, password }),
-      }),
+        body: JSON.stringify(payload),
+      });
+    },
     forgotPassword: (email: string) =>
       apiRequest<{ message?: string }>('/auth/forgot-password', {
         method: 'POST',

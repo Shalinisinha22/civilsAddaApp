@@ -55,24 +55,43 @@ const LoginScreen: React.FC = () => {
   };
 
   const handlePhoneChange = (text: string) => {
-    setPhoneNumber(text.replace(/\D/g, '').slice(0, 10));
+    if (isLogin) {
+      setPhoneNumber(text);
+    } else {
+      setPhoneNumber(text.replace(/\D/g, '').slice(0, 10));
+    }
   };
 
   const handleSubmit = async () => {
-    const trimmedPhone = phoneNumber.trim();
-    if (!trimmedPhone) {
-      addToast('Fill Correct Mobile No.', 'error');
+    const trimmedIdentifier = phoneNumber.trim();
+    if (!trimmedIdentifier) {
+      addToast(isLogin ? 'Enter mobile number or email' : 'Fill Correct Mobile No.', 'error');
       return;
     }
-    const phoneNum = Number(trimmedPhone);
-    if (!/^\d{10}$/.test(trimmedPhone) || phoneNum < 6000000000 || phoneNum > 9999900000) {
-      addToast('Fill Correct Mobile No.', 'error');
-      return;
+    if (isLogin) {
+      if (trimmedIdentifier.includes('@')) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedIdentifier.toLowerCase())) {
+          addToast('Please enter a valid email address', 'error');
+          return;
+        }
+      } else {
+        const phoneNum = Number(trimmedIdentifier);
+        if (!/^\d{10}$/.test(trimmedIdentifier) || phoneNum < 6000000000 || phoneNum > 9999900000) {
+          addToast('Enter a valid 10-digit mobile number or email', 'error');
+          return;
+        }
+      }
+    } else {
+      const phoneNum = Number(trimmedIdentifier);
+      if (!/^\d{10}$/.test(trimmedIdentifier) || phoneNum < 6000000000 || phoneNum > 9999900000) {
+        addToast('Fill Correct Mobile No.', 'error');
+        return;
+      }
     }
     setLoading(true);
     try {
       if (isLogin) {
-        await login(phoneNumber.trim(), password);
+        await login(trimmedIdentifier, password);
         addToast(t('loginSuccess') || 'Login successful! Redirecting...', 'success');
       } else {
         const trimmedName = name.trim();
@@ -524,15 +543,22 @@ const LoginScreen: React.FC = () => {
             )}
 
             <View style={styles.inputContainer}>
-              <Text style={styles.label}>{t('phoneNumber') || 'Mobile Number'}</Text>
+              <Text style={styles.label}>
+                {isLogin ? 'Mobile Number or Email' : t('phoneNumber') || 'Mobile Number'}
+              </Text>
               <TextInput
                 style={styles.input}
                 value={phoneNumber}
                 onChangeText={handlePhoneChange}
-                placeholder={t('phonePlaceholder') || 'Enter your mobile number'}
+                placeholder={
+                  isLogin
+                    ? 'Enter mobile number or email'
+                    : t('phonePlaceholder') || 'Enter your mobile number'
+                }
                 placeholderTextColor={colors.gray400}
-                keyboardType="number-pad"
-                maxLength={10}
+                keyboardType={isLogin ? 'email-address' : 'number-pad'}
+                autoCapitalize="none"
+                maxLength={isLogin ? undefined : 10}
               />
             </View>
 
