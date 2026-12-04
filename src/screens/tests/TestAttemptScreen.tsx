@@ -14,6 +14,7 @@ import {
   useWindowDimensions,
   AppState,
   AppStateStatus,
+  Linking,
 } from 'react-native';
 import { useRoute, useNavigation } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
@@ -102,6 +103,7 @@ const TestAttemptScreen: React.FC = () => {
   const [selectedLanguage, setSelectedLanguage] = useState<'en' | 'hi'>('en');
   const [activeSubject, setActiveSubject] = useState<string>('__all__');
   const [reviewFilter, setReviewFilter] = useState<'all' | 'correct' | 'wrong' | 'skipped'>('all');
+  const [testDocuments, setTestDocuments] = useState<Array<{ title: string; url: string; originalName?: string; fileType?: string }>>([]);
   const [loading, setLoading] = useState(true);
   const [visibleReviewCount, setVisibleReviewCount] = useState(10);
   const [submitting, setSubmitting] = useState(false);
@@ -203,6 +205,9 @@ const TestAttemptScreen: React.FC = () => {
           totalParticipants: attempt.totalParticipants,
           subjectScores: attempt.subjectScores || [],
         });
+        if (refreshedData.test?.documents) {
+          setTestDocuments(refreshedData.test.documents);
+        }
       }
     } catch (err: any) {
       addToast(err.message || 'Failed to load test result', 'error');
@@ -502,6 +507,9 @@ const TestAttemptScreen: React.FC = () => {
             subjectScores: attemptData.subjects || undefined,
           });
         }
+        if (attemptData.test?.documents) {
+          setTestDocuments(attemptData.test.documents);
+        }
       }
     } catch (err: any) {
       addToast(err.message || 'Failed to load attempt', 'error');
@@ -561,21 +569,6 @@ const TestAttemptScreen: React.FC = () => {
     }
   };
 
-  const goToNext = async () => {
-    if (detail && currentQuestionIndex < visibleQuestions.length - 1) {
-      const newIndex = currentQuestionIndex + 1;
-      setCurrentQuestionIndex(newIndex);
-
-      if (attemptId && !submitted) {
-        try {
-          await api.attempts.update(attemptId, { currentQuestionIndex: globalIndexFor(newIndex) });
-        } catch (err: any) {
-          console.error('Failed to save current question index', err);
-        }
-      }
-    }
-  };
-
   const goToPrevious = async () => {
     if (currentQuestionIndex > 0) {
       const newIndex = currentQuestionIndex - 1;
@@ -598,7 +591,6 @@ const TestAttemptScreen: React.FC = () => {
         answers,
         currentQuestionIndex: globalIndexFor(currentQuestionIndex),
       });
-      addToast(t('answerSaved'), 'success');
     } catch (err: any) {
       addToast(err.message || 'Failed to save answer', 'error');
     }
@@ -617,7 +609,6 @@ const TestAttemptScreen: React.FC = () => {
           answers,
           currentQuestionIndex: globalIndexFor(nextIndex),
         });
-        addToast(t('answerSaved'), 'success');
       } catch (err: any) {
         addToast(err.message || 'Failed to save answer', 'error');
       }
@@ -849,18 +840,22 @@ const TestAttemptScreen: React.FC = () => {
 
           {detail.questions.some(q => q.textHindi || (q.optionsHindi?.length)) && (
             <View style={styles.languageSelector}>
-              <Icons.Language size={20} color={colors.primary} />
-              <Text style={styles.languageLabel}>{t('selectLanguage')}</Text>
+              <View style={styles.languageHeader}>
+                <Icons.Language size={20} color={colors.primary} />
+                <Text style={styles.languageLabel}>{t('selectLanguage')}</Text>
+              </View>
               <View style={styles.languageOptions}>
                 <TouchableOpacity
                   style={[styles.languageOption, selectedLanguage === 'en' && styles.languageOptionActive]}
                   onPress={() => setSelectedLanguage('en')}
+                  activeOpacity={0.8}
                 >
                   <Text style={[styles.languageOptionText, selectedLanguage === 'en' && styles.languageOptionTextActive]}>{t('english')}</Text>
                 </TouchableOpacity>
                 <TouchableOpacity
                   style={[styles.languageOption, selectedLanguage === 'hi' && styles.languageOptionActive]}
                   onPress={() => setSelectedLanguage('hi')}
+                  activeOpacity={0.8}
                 >
                   <Text style={[styles.languageOptionText, selectedLanguage === 'hi' && styles.languageOptionTextActive]}>{t('hindi')}</Text>
                 </TouchableOpacity>
@@ -1153,6 +1148,53 @@ const TestAttemptScreen: React.FC = () => {
                       <Text style={[styles.subjectResultStat, styles.subjectResultStatSkipped]}>{t('skipped')}: {s.unattemptedAnswers ?? 0}</Text>
                       <Text style={[styles.subjectResultStat, styles.subjectResultStatUnanswered]}>{t('notAttempted')}: {s.notAttemptedAnswers ?? 0}</Text>
                     </View>
+                  </View>
+                ))}
+              </View>
+            )}
+
+            {/* Answer Key & Test Documents */}
+            {testDocuments && testDocuments.length > 0 && (
+              <View style={styles.documentsCard}>
+                <View style={styles.documentsHeader}>
+                  <View style={styles.documentsHeaderTitleRow}>
+                    <Icons.Document size={20} color={colors.primary} />
+                    <Text style={styles.documentsTitle}>{t('answerKeyDocuments', 'Answer Key & Documents')}</Text>
+                  </View>
+                  <Text style={styles.documentsSubtitle}>
+                    {t('downloadAnswerKeyDesc', 'Download official answer key and solutions provided by admin')}
+                  </Text>
+                </View>
+                {testDocuments.map((doc, idx) => (
+                  <View key={idx} style={styles.documentItem}>
+                    <View style={styles.documentItemInfo}>
+                      <View style={styles.documentItemHeader}>
+                        <Text style={styles.documentItemTitle} numberOfLines={2}>{doc.title}</Text>
+                        {doc.fileType ? (
+                          <View style={styles.documentBadge}>
+                            <Text style={styles.documentBadgeText}>{doc.fileType.toUpperCase()}</Text>
+                          </View>
+                        ) : null}
+                      </View>
+                      {doc.originalName ? (
+                        <Text style={styles.documentItemFilename} numberOfLines={1}>{doc.originalName}</Text>
+                      ) : null}
+                    </View>
+                    <TouchableOpacity
+                      style={styles.documentDownloadButton}
+                      activeOpacity={0.7}
+                      onPress={async () => {
+                        const url = resolveImageUrl(doc.url);
+                        try {
+                          await Linking.openURL(url);
+                        } catch (err: any) {
+                          addToast(err.message || 'Could not open document', 'error');
+                        }
+                      }}
+                    >
+                      <Icons.Download size={18} color="#FFFFFF" />
+                      <Text style={styles.documentDownloadButtonText}>{t('download', 'Download')}</Text>
+                    </TouchableOpacity>
                   </View>
                 ))}
               </View>
@@ -1785,6 +1827,94 @@ const styles = StyleSheet.create({
     color: colors.white,
     fontSize: 16,
     fontWeight: '700',
+  },
+  documentsCard: {
+    backgroundColor: colors.white,
+    borderRadius: 14,
+    padding: 16,
+    marginBottom: 16,
+    borderWidth: 1,
+    borderColor: '#bfdbfe',
+    shadowColor: '#2563eb',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.06,
+    shadowRadius: 6,
+    elevation: 2,
+  },
+  documentsHeader: {
+    marginBottom: 12,
+  },
+  documentsHeaderTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    marginBottom: 4,
+  },
+  documentsTitle: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: colors.gray900,
+  },
+  documentsSubtitle: {
+    fontSize: 12,
+    color: colors.gray500,
+  },
+  documentItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    padding: 12,
+    backgroundColor: '#f8fafc',
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: colors.gray200,
+    marginTop: 8,
+    gap: 12,
+  },
+  documentItemInfo: {
+    flex: 1,
+  },
+  documentItemHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexWrap: 'wrap',
+  },
+  documentItemTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: colors.gray900,
+    flexShrink: 1,
+  },
+  documentBadge: {
+    backgroundColor: '#e0e7ff',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 4,
+  },
+  documentBadgeText: {
+    fontSize: 10,
+    fontWeight: '700',
+    color: '#4338ca',
+  },
+  documentItemFilename: {
+    fontSize: 11,
+    color: colors.gray500,
+    marginTop: 2,
+  },
+  documentDownloadButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.primary,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+    borderRadius: 8,
+    gap: 6,
+  },
+  documentDownloadButtonText: {
+    color: '#FFFFFF',
+    fontSize: 13,
+    fontWeight: '600',
   },
   scrollView: {
     flex: 1,
@@ -2419,39 +2549,51 @@ const styles = StyleSheet.create({
   languageSelector: {
     flexDirection: 'row',
     alignItems: 'center',
-    padding: 16,
+    justifyContent: 'space-between',
+    paddingHorizontal: 12,
+    paddingVertical: 10,
     borderRadius: 12,
     backgroundColor: '#f0f9ff',
     borderWidth: 1,
     borderColor: '#bae6fd',
     marginTop: 16,
     marginBottom: 16,
+    flexWrap: 'wrap',
     gap: 8,
   },
+  languageHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    flexShrink: 1,
+  },
   languageLabel: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
     color: colors.gray700,
-    marginRight: 8,
   },
   languageOptions: {
     flexDirection: 'row',
-    gap: 8,
+    gap: 6,
+    alignItems: 'center',
   },
   languageOption: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
     borderRadius: 8,
     backgroundColor: colors.white,
     borderWidth: 1,
     borderColor: colors.gray300,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minWidth: 58,
   },
   languageOptionActive: {
     backgroundColor: colors.primary,
     borderColor: colors.primary,
   },
   languageOptionText: {
-    fontSize: 14,
+    fontSize: 13,
     fontWeight: '600',
     color: colors.gray700,
   },

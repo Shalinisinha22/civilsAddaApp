@@ -8,13 +8,15 @@ import {
   Text,
   TouchableOpacity,
   View,
+  Linking,
 } from 'react-native';
 import { useRoute, useNavigation } from '@react-navigation/native';
 import type { RouteProp } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { colors } from '@theme/colors';
 import { api } from '@api/api';
-import { useCart } from '@contexts/CartContext';
+import RazorpayCheckout from 'react-native-razorpay';
+import { RAZORPAY_KEY_ID } from '@config/env';
 import { useAuth } from '@contexts/AuthContext';
 import { useToast } from '@contexts/ToastContext';
 import type { AppNavigationParamList } from '@navigation/types';
@@ -97,6 +99,12 @@ type TestDetail = {
     endDate?: string | null;
     highlights: Highlight[];
     instructions: string[];
+    documents?: Array<{
+      title: string;
+      url: string;
+      originalName?: string;
+      fileType?: string;
+    }>;
     packages: PackageSummary[];
     subjects: SubjectInfo[];
   };
@@ -106,7 +114,6 @@ const TestDetailScreen: React.FC = () => {
   const route = useRoute<TestDetailRouteProp>();
   const navigation = useNavigation<NavigationProp>();
   const { testId } = route.params;
-  const { addToCart } = useCart();
   const { user, isAuthenticated } = useAuth();
   const { addToast } = useToast();
 
@@ -152,6 +159,7 @@ const TestDetailScreen: React.FC = () => {
               endDate: testData.test.endDate || null,
               highlights: testData.test.highlights || [],
               instructions: testData.test.instructions || [],
+              documents: testData.test.documents || [],
               packages: testData.test.packages || [],
               subjects: testData.test.subjects || [],
             },
@@ -224,25 +232,176 @@ const TestDetailScreen: React.FC = () => {
     return 'none';
   })();
 
+  const [buying, setBuying] = useState(false);
+
   const isFree = Boolean(
     data?.test.isDemo ||
-    (Number(data?.test.price) === 0 &&
-      (!data?.test.packages || data.test.packages.length === 0 || data.test.packages.some((p) => Number(p.price) === 0)))
+    Number(data?.test.price) === 0 &&
+      (!data?.test.packages || data.test.packages.length === 0 || data.test.packages.some((p) => Number(p.price) === 0))
   );
 
-  const handleAddToCart = () => {
-    if (!data || isFree) return;
-    addToCart({
-      id: data.test.id,
-      title: data.test.title,
-      description: data.test.description || '',
-      price: data.test.price || 0,
-      durationMinutes: data.test.durationMinutes,
-      totalQuestions: data.test.totalQuestions,
-      kind: 'test',
-    });
-    addToast(`${data.test.title} added to cart`, 'success');
-    navigation.navigate('Tests');
+  const handleBuyTest = async () => {
+    if (!data || buying) return;
+    if (!isAuthenticated || !user?.id) {
+      addToast('Please login to purchase this test', 'error');
+      navigation.navigate('Login');
+      return;
+    }
+
+    setBuying(true);
+    try {
+      const subtotal = data.test.price || 0;
+      const tax = Number((subtotal * 0.18).toFixed(2));
+      const total = Number((subtotal + tax).toFixed(2));
+      const totalInPaise = Math.round(total * 100);
+      const receipt = `rcpt_${Date.now()}_test_${data.test.id.slice(-6)}`;
+
+      if (subtotal === 0) {
+        const response = await api.purchases.createPaymentOrder([], [data.test.id]);
+        if (!response.success) {
+          throw new Error(response.message || 'Failed to complete checkout');
+        }
+        addToast('Test unlocked successfully!', 'success');
+        setData((prev) => (prev ? { ...prev, test: { ...prev.test, isPurchased: true } } : prev));
+        return;
+      }
+
+      const response = await api.purchases.createPaymentOrder([], [data.test.id], {
+        amount: totalInPaise,
+        currency: 'INR',
+        receipt,
+      });
+
+      if (!response.success || !response.data) {
+        throw new Error(response.message || 'Failed to create payment order');
+      }
+
+      const options = {
+        description: `Purchase: ${data.test.title}`,
+        currency: response.data.currency || 'INR',
+        key: RAZORPAY_KEY_ID,
+        amount: response.data.amount,
+        name: 'Civils Adda',
+        order_id: response.data.order_id,
+        prefill: {
+          email: user.email || '',
+          contact: (user as any)?.phone || '',
+          name: user.name || '',
+        },
+        theme: { color: '#2563EB' },
+        modal: {
+          ondismiss: () => {
+            setBuying(false);
+            addToast('Payment was cancelled', 'error');
+          },
+        },
+      };
+
+      const paymentData = await RazorpayCheckout.open(options);
+
+      const verificationResponse = await api.purchases.verifyPayment({
+        razorpay_order_id: paymentData.razorpay_order_id,
+        razorpay_payment_id: paymentData.razorpay_payment_id,
+        razorpay_signature: paymentData.razorpay_signature,
+      });
+
+      if (!verificationResponse.success) {
+        throw new Error(verificationResponse.message || 'Payment verification failed');
+      }
+
+      addToast('Payment successful! Test unlocked.', 'success');
+      setData((prev) => (prev ? { ...prev, test: { ...prev.test, isPurchased: true } } : prev));
+    } catch (error: any) {
+      if (error?.code === 'PAYMENT_CANCELLED' || error?.description === 'Payment Cancelled' || error?.message?.includes('cancelled')) {
+        addToast('Payment was cancelled', 'error');
+      } else {
+        addToast(error?.message || 'Failed to complete payment', 'error');
+      }
+    } finally {
+      setBuying(false);
+    }
+  };
+
+  const handleBuyPackage = async (pkg: PackageSummary) => {
+    if (buying) return;
+    if (!isAuthenticated || !user?.id) {
+      addToast('Please login to purchase this package', 'error');
+      navigation.navigate('Login');
+      return;
+    }
+
+    setBuying(true);
+    try {
+      const subtotal = pkg.price || 0;
+      const tax = Number((subtotal * 0.18).toFixed(2));
+      const total = Number((subtotal + tax).toFixed(2));
+      const totalInPaise = Math.round(total * 100);
+      const receipt = `rcpt_${Date.now()}_pkg_${pkg.id.slice(-6)}`;
+
+      if (subtotal === 0) {
+        const response = await api.purchases.createPaymentOrder([pkg.id], []);
+        if (!response.success) {
+          throw new Error(response.message || 'Failed to complete checkout');
+        }
+        addToast('Package unlocked successfully!', 'success');
+        setData((prev) => (prev ? { ...prev, test: { ...prev.test, isPurchased: true } } : prev));
+        return;
+      }
+
+      const response = await api.purchases.createPaymentOrder([pkg.id], [], {
+        amount: totalInPaise,
+        currency: 'INR',
+        receipt,
+      });
+
+      if (!response.success || !response.data) {
+        throw new Error(response.message || 'Failed to create payment order');
+      }
+
+      const options = {
+        description: `Purchase: ${pkg.name}`,
+        currency: response.data.currency || 'INR',
+        key: RAZORPAY_KEY_ID,
+        amount: response.data.amount,
+        name: 'Civils Adda',
+        order_id: response.data.order_id,
+        prefill: {
+          email: user.email || '',
+          contact: (user as any)?.phone || '',
+          name: user.name || '',
+        },
+        theme: { color: '#2563EB' },
+        modal: {
+          ondismiss: () => {
+            setBuying(false);
+            addToast('Payment was cancelled', 'error');
+          },
+        },
+      };
+
+      const paymentData = await RazorpayCheckout.open(options);
+
+      const verificationResponse = await api.purchases.verifyPayment({
+        razorpay_order_id: paymentData.razorpay_order_id,
+        razorpay_payment_id: paymentData.razorpay_payment_id,
+        razorpay_signature: paymentData.razorpay_signature,
+      });
+
+      if (!verificationResponse.success) {
+        throw new Error(verificationResponse.message || 'Payment verification failed');
+      }
+
+      addToast('Payment successful! Package unlocked.', 'success');
+      setData((prev) => (prev ? { ...prev, test: { ...prev.test, isPurchased: true } } : prev));
+    } catch (error: any) {
+      if (error?.code === 'PAYMENT_CANCELLED' || error?.description === 'Payment Cancelled' || error?.message?.includes('cancelled')) {
+        addToast('Payment was cancelled', 'error');
+      } else {
+        addToast(error?.message || 'Failed to complete payment', 'error');
+      }
+    } finally {
+      setBuying(false);
+    }
   };
 
   const handleStartAttempt = async () => {
@@ -497,142 +656,201 @@ const TestDetailScreen: React.FC = () => {
         </View>
       )}
 
+      {/* Answer Key & Documents (Available after test submit) */}
+      {test.isSubmitted && test.documents && test.documents.length > 0 && (
+        <View style={styles.card}>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+            <Icons.Document size={20} color={colors.primary} />
+            <Text style={styles.sectionTitle}>Answer Key & Documents</Text>
+          </View>
+          <Text style={{ fontSize: 12, color: colors.gray500, marginBottom: 12 }}>
+            Official answer key and study materials provided by admin
+          </Text>
+          {test.documents.map((doc, index) => (
+            <View
+              key={index}
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                padding: 12,
+                backgroundColor: '#f8fafc',
+                borderRadius: 10,
+                borderWidth: 1,
+                borderColor: colors.gray200,
+                marginBottom: 8,
+                gap: 12,
+              }}
+            >
+              <View style={{ flex: 1 }}>
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                  <Text style={{ fontSize: 14, fontWeight: '600', color: colors.gray900, flexShrink: 1 }}>
+                    {doc.title}
+                  </Text>
+                  {doc.fileType ? (
+                    <View style={{ backgroundColor: '#e0e7ff', paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4 }}>
+                      <Text style={{ fontSize: 10, fontWeight: '700', color: '#4338ca' }}>
+                        {doc.fileType.toUpperCase()}
+                      </Text>
+                    </View>
+                  ) : null}
+                </View>
+                {doc.originalName ? (
+                  <Text style={{ fontSize: 11, color: colors.gray500, marginTop: 2 }}>{doc.originalName}</Text>
+                ) : null}
+              </View>
+              <TouchableOpacity
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  backgroundColor: colors.primary,
+                  paddingHorizontal: 12,
+                  paddingVertical: 8,
+                  borderRadius: 8,
+                  gap: 6,
+                }}
+                activeOpacity={0.7}
+                onPress={async () => {
+                  const url = resolveImageUrl(doc.url);
+                  try {
+                    await Linking.openURL(url);
+                  } catch (err: any) {
+                    addToast(err.message || 'Could not open document', 'error');
+                  }
+                }}
+              >
+                <Icons.Download size={16} color="#FFFFFF" />
+                <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '600' }}>Download</Text>
+              </TouchableOpacity>
+            </View>
+          ))}
+        </View>
+      )}
+
       {/* Action card */}
       {(() => {
-        const now = new Date();
-        const isBeforeStart = test.startDate && now < new Date(test.startDate);
-        const isAfterEnd = test.endDate && now > new Date(test.endDate);
+        const nowDate = new Date();
+        const isBeforeStart = test.startDate && nowDate < new Date(test.startDate);
+        const isAfterEnd = test.endDate && nowDate > new Date(test.endDate);
         const isDateRestricted = isBeforeStart || isAfterEnd;
         return (
-      <View style={styles.card}>
-        {isFree ? (
-          <>
-            <Text style={styles.priceText}>Free</Text>
-            {isDateRestricted ? (
-              <View style={[styles.startButton, styles.disabledButton]}>
-                <Text style={styles.startButtonText}>{isBeforeStart ? 'Test Not Started Yet' : 'Test Date Passed'}</Text>
-              </View>
-            ) : (
-            <TouchableOpacity
-              style={[styles.startButton, starting ? styles.disabledButton : null]}
-              onPress={handleStartAttempt}
-              disabled={starting}
-              activeOpacity={0.9}
-            >
-              {starting ? (
-                <ActivityIndicator size="small" color={colors.white} />
-              ) : (
-                <Text style={styles.startButtonText}>
-                  {attemptStatus === 'submitted'
-                    ? 'View Results'
-                    : attemptStatus === 'in_progress'
-                    ? 'Continue Test'
-                    : isAuthenticated
-                    ? 'Start Free Test'
-                    : 'Login to Start'}
-                </Text>
-              )}
-            </TouchableOpacity>
-            )}
-          </>
-        ) : test.packages && test.packages.length > 0 ? (
-          <>
-            {test.packages.map((pkg, i) => (
-              <View key={pkg.id || i} style={[styles.pkgRow, i > 0 ? { marginTop: 6 } : null]}>
-                {pkg.image ? (
-                  <Image source={{ uri: resolveImageUrl(pkg.image) }} style={styles.pkgImage} />
-                ) : (
-                  <View style={styles.pkgImagePlaceholder}>
-                    <Text style={styles.pkgImagePlaceholderText}>📦</Text>
-                  </View>
-                )}
-                <View style={styles.pkgInfo}>
-                  <Text style={styles.pkgName} numberOfLines={1}>{pkg.name}</Text>
-                  <Text style={styles.pkgPrice}>₹{pkg.price}</Text>
-                </View>
-                <TouchableOpacity
-                  style={styles.pkgViewButton}
-                  onPress={() => navigation.navigate('Tests')}
-                  activeOpacity={0.7}
-                >
-                  <Text style={styles.pkgViewButtonText}>View</Text>
-                </TouchableOpacity>
-              </View>
-            ))}
+          <View style={styles.card}>
             {test.isPurchased ? (
               <>
-              {isDateRestricted ? (
-                <View style={[styles.startButton, styles.disabledButton]}>
-                  <Text style={styles.startButtonText}>{isBeforeStart ? 'Test Not Started Yet' : 'Test Date Passed'}</Text>
+                <View style={styles.purchasedBanner}>
+                  <Text style={styles.purchasedBannerText}>✓ Purchased (Unlocked)</Text>
                 </View>
-              ) : (
-              <TouchableOpacity
-                style={[styles.startButton, starting ? styles.disabledButton : null]}
-                onPress={handleStartAttempt}
-                disabled={starting}
-                activeOpacity={0.9}
-              >
-                {starting ? (
-                  <ActivityIndicator size="small" color={colors.white} />
+                {isDateRestricted ? (
+                  <View style={[styles.startButton, styles.disabledButton]}>
+                    <Text style={styles.startButtonText}>{isBeforeStart ? 'Test Not Started Yet' : 'Test Date Passed'}</Text>
+                  </View>
                 ) : (
-                  <Text style={styles.startButtonText}>
-                    {attemptStatus === 'submitted' ? 'View Results' : attemptStatus === 'in_progress' ? 'Continue Test' : 'Start Test'}
-                  </Text>
+                  <TouchableOpacity
+                    style={[styles.startButton, starting ? styles.disabledButton : null]}
+                    onPress={handleStartAttempt}
+                    disabled={starting}
+                    activeOpacity={0.9}
+                  >
+                    {starting ? (
+                      <ActivityIndicator size="small" color={colors.white} />
+                    ) : (
+                      <Text style={styles.startButtonText}>
+                        {attemptStatus === 'submitted' ? 'View Results' : attemptStatus === 'in_progress' ? 'Continue Test' : 'Start Test Now'}
+                      </Text>
+                    )}
+                  </TouchableOpacity>
                 )}
-              </TouchableOpacity>
-              )}
+              </>
+            ) : isFree ? (
+              <>
+                <Text style={styles.priceText}>Free</Text>
+                {isDateRestricted ? (
+                  <View style={[styles.startButton, styles.disabledButton]}>
+                    <Text style={styles.startButtonText}>{isBeforeStart ? 'Test Not Started Yet' : 'Test Date Passed'}</Text>
+                  </View>
+                ) : (
+                  <TouchableOpacity
+                    style={[styles.startButton, starting ? styles.disabledButton : null]}
+                    onPress={handleStartAttempt}
+                    disabled={starting}
+                    activeOpacity={0.9}
+                  >
+                    {starting ? (
+                      <ActivityIndicator size="small" color={colors.white} />
+                    ) : (
+                      <Text style={styles.startButtonText}>
+                        {attemptStatus === 'submitted'
+                          ? 'View Results'
+                          : attemptStatus === 'in_progress'
+                          ? 'Continue Test'
+                          : isAuthenticated
+                          ? 'Start Free Test'
+                          : 'Login to Start'}
+                      </Text>
+                    )}
+                  </TouchableOpacity>
+                )}
               </>
             ) : (
-              <Text style={styles.purchaseHint}>
-                Purchase the package to access this test
-              </Text>
+              <>
+                {/* Direct Buy for Test */}
+                {test.price > 0 && (
+                  <View style={styles.directBuySection}>
+                    <Text style={styles.priceText}>₹{test.price}</Text>
+                    <Text style={styles.priceSubText}>Direct purchase (Immediate Access)</Text>
+                    <TouchableOpacity
+                      style={[styles.primaryButton, buying && styles.disabledButton]}
+                      onPress={handleBuyTest}
+                      disabled={buying}
+                      activeOpacity={0.9}
+                    >
+                      {buying ? (
+                        <ActivityIndicator size="small" color={colors.white} />
+                      ) : (
+                        <Text style={styles.primaryButtonText}>Buy Now • ₹{test.price}</Text>
+                      )}
+                    </TouchableOpacity>
+                  </View>
+                )}
+
+                {/* Packages Section if test is in packages */}
+                {test.packages && test.packages.length > 0 && (
+                  <View style={test.price > 0 ? styles.packagesSubSection : null}>
+                    {test.price > 0 ? (
+                      <Text style={styles.orPackagesHeading}>Or get via Package:</Text>
+                    ) : (
+                      <Text style={styles.orPackagesHeading}>Available in Package:</Text>
+                    )}
+                    {test.packages.map((pkg, i) => (
+                      <View key={pkg.id || i} style={[styles.pkgRow, i > 0 ? { marginTop: 8 } : null]}>
+                        {pkg.image ? (
+                          <Image source={{ uri: resolveImageUrl(pkg.image) }} style={styles.pkgImage} />
+                        ) : (
+                          <View style={styles.pkgImagePlaceholder}>
+                            <Text style={styles.pkgImagePlaceholderText}>📦</Text>
+                          </View>
+                        )}
+                        <View style={styles.pkgInfo}>
+                          <Text style={styles.pkgName} numberOfLines={1}>{pkg.name}</Text>
+                          <Text style={styles.pkgPrice}>₹{pkg.price}</Text>
+                        </View>
+                        <TouchableOpacity
+                          style={[styles.pkgBuyButton, buying && styles.disabledButton]}
+                          onPress={() => handleBuyPackage(pkg)}
+                          disabled={buying}
+                          activeOpacity={0.8}
+                        >
+                          <Text style={styles.pkgBuyButtonText}>
+                            {pkg.price > 0 ? `Buy ₹${pkg.price}` : 'Free'}
+                          </Text>
+                        </TouchableOpacity>
+                      </View>
+                    ))}
+                  </View>
+                )}
+              </>
             )}
-          </>
-        ) : (
-          <>
-            <Text style={styles.priceText}>₹{test.price}</Text>
-            <Text style={styles.priceSubText}>One-time purchase</Text>
-            {!test.isPurchased ? (
-              <TouchableOpacity
-                style={styles.primaryButton}
-                onPress={handleAddToCart}
-                activeOpacity={0.9}
-              >
-                <Text style={styles.primaryButtonText}>Add to Cart</Text>
-              </TouchableOpacity>
-            ) : null}
-            {isDateRestricted ? (
-              <View style={[styles.startButton, styles.disabledButton]}>
-                <Text style={styles.startButtonText}>{isBeforeStart ? 'Test Not Started Yet' : 'Test Date Passed'}</Text>
-              </View>
-            ) : (
-            <TouchableOpacity
-              style={[
-                styles.startButton,
-                (!test.isPurchased && attemptStatus === 'none') || starting ? styles.disabledButton : null,
-              ]}
-              onPress={handleStartAttempt}
-              disabled={(!test.isPurchased && attemptStatus === 'none') || starting}
-              activeOpacity={0.9}
-            >
-              {starting ? (
-                <ActivityIndicator size="small" color={colors.white} />
-              ) : (
-                <Text style={styles.startButtonText}>
-                  {attemptStatus === 'submitted'
-                    ? 'View Results'
-                    : attemptStatus === 'in_progress'
-                    ? 'Continue Test'
-                    : test.isPurchased
-                    ? isAuthenticated ? 'Start Test' : 'Login to Start'
-                    : 'Purchase Test'}
-                </Text>
-              )}
-            </TouchableOpacity>
-            )}
-          </>
-        )}
-      </View>
+          </View>
         );
       })()}
     </ScrollView>
@@ -982,6 +1200,50 @@ const styles = StyleSheet.create({
     color: colors.gray500,
     textAlign: 'center',
     marginBottom: 12,
+  },
+  directBuySection: {
+    alignItems: 'stretch',
+    width: '100%',
+  },
+  purchasedBanner: {
+    backgroundColor: '#ecfdf5',
+    borderColor: '#a7f3d0',
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingVertical: 8,
+    paddingHorizontal: 12,
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  purchasedBannerText: {
+    color: '#065f46',
+    fontWeight: '700',
+    fontSize: 14,
+  },
+  orPackagesHeading: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.gray600,
+    marginTop: 10,
+    marginBottom: 6,
+    textTransform: 'uppercase',
+  },
+  packagesSubSection: {
+    marginTop: 10,
+    borderTopWidth: 1,
+    borderTopColor: colors.gray200,
+    paddingTop: 8,
+  },
+  pkgBuyButton: {
+    paddingHorizontal: 14,
+    paddingVertical: 8,
+    borderRadius: 8,
+    backgroundColor: colors.primary,
+  },
+  pkgBuyButtonText: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.white,
   },
   primaryButton: {
     backgroundColor: colors.primary,

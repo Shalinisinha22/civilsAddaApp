@@ -5,12 +5,10 @@ import HomeScreen from '@screens/home/HomeScreen';
 import DashboardScreen from '@screens/dashboard/DashboardScreen';
 import TestsScreen from '@screens/tests/TestsScreen';
 import AttemptsScreen from '@screens/dashboard/AttemptsScreen';
-import CartScreen from '@screens/cart/CartScreen';
 import { colors } from '@theme/colors';
 import { Icons } from '@components/Icons';
 import { useTranslation } from 'react-i18next';
 import { TabParamList } from './types';
-import { useCart } from '@contexts/CartContext';
 
 const Tab = createBottomTabNavigator<TabParamList>();
 
@@ -26,8 +24,6 @@ const TabIcon: React.FC<{ name: string; focused: boolean; color: string }> = ({
         return <Icons.Home size={24} color={color} />;
       case 'Tests':
         return <Icons.Inventory size={24} color={color} />;
-      case 'Cart':
-        return <Icons.Cart size={24} color={color} />;
       case 'Attempts':
         return <Icons.Attempts size={24} color={color} />;
       case 'Dashboard':
@@ -42,7 +38,6 @@ const TabIcon: React.FC<{ name: string; focused: boolean; color: string }> = ({
 
 const MainTabs: React.FC = () => {
   const { t } = useTranslation();
-  const { itemCount } = useCart();
 
   return (
     <Tab.Navigator backBehavior="history"
@@ -67,8 +62,6 @@ const MainTabs: React.FC = () => {
               ? 'Home'
               : route.name === 'Tests'
               ? 'Packages'
-              : route.name === 'Cart'
-              ? t('cart')
               : route.name === 'Attempts'
               ? t('attempts')
               : t('dashboard')}
@@ -78,13 +71,6 @@ const MainTabs: React.FC = () => {
     >
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen name="Tests" component={TestsScreen} />
-      <Tab.Screen
-        name="Cart"
-        component={CartScreen}
-        options={{
-          tabBarBadge: itemCount > 0 ? itemCount : undefined,
-        }}
-      />
       <Tab.Screen name="Attempts" component={AttemptsScreen} />
       <Tab.Screen name="Dashboard" component={DashboardScreen} />
     </Tab.Navigator>

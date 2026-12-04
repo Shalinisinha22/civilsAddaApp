@@ -7,6 +7,7 @@ type User = {
   id: string;
   name: string;
   email: string;
+  isEmailVerified?: boolean;
   phone?: string;
 };
 
@@ -15,7 +16,15 @@ type AuthContextValue = {
   isAuthenticated: boolean;
   loading: boolean;
   login: (phoneNumber: string, password: string) => Promise<void>;
-  register: (name: string, phoneNumber: string, password: string, email?: string) => Promise<void>;
+  register: (name: string, phoneNumber: string, password: string, email: string) => Promise<void>;
+  verifyRegistrationOtp: (
+    name: string,
+    phoneNumber: string,
+    password: string,
+    email: string,
+    otp: string
+  ) => Promise<void>;
+  updateAuthUser: (apiUser: any) => void;
   logout: () => Promise<void>;
   googleSignIn: () => Promise<void>;
   updateProfile: (data: { name?: string; email?: string; phone?: string }) => Promise<void>;
@@ -25,6 +34,7 @@ const mapUser = (apiUser: any): User => ({
   id: apiUser.id,
   name: apiUser.name,
   email: apiUser.email || '',
+  isEmailVerified: Boolean(apiUser.isEmailVerified),
   phone: apiUser.phoneNumber,
 });
 
@@ -62,7 +72,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  const register = async (name: string, phoneNumber: string, password: string, email?: string) => {
+  const register = async (name: string, phoneNumber: string, password: string, email: string) => {
     const res = await api.auth.register(name, phoneNumber, password, email);
     if (res.success && res.data?.token && res.data.user) {
       await apiSetToken(res.data.token);
@@ -70,6 +80,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       registerDeviceToken();
     } else {
       throw new Error(res.message || 'Registration failed');
+    }
+  };
+
+  const verifyRegistrationOtp = async (
+    name: string,
+    phoneNumber: string,
+    password: string,
+    email: string,
+    otp: string
+  ) => {
+    const res = await api.auth.verifyRegistrationOtp(name, phoneNumber, password, email, otp);
+    if (res.success && res.data?.token && res.data.user) {
+      await apiSetToken(res.data.token);
+      setUser(mapUser(res.data.user));
+      registerDeviceToken();
+    } else {
+      throw new Error(res.message || 'Email verification failed');
+    }
+  };
+
+  const updateAuthUser = (apiUser: any) => {
+    if (apiUser) {
+      setUser(mapUser(apiUser));
     }
   };
 
@@ -118,6 +151,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         loading,
         login,
         register,
+        verifyRegistrationOtp,
+        updateAuthUser,
         logout,
         googleSignIn,
         updateProfile,

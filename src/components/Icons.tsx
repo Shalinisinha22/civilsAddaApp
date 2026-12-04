@@ -54,6 +54,7 @@ export const CategoryIcon: React.FC<{ category?: string; size?: number; color?: 
 export const Icons = {
   Book: (props: { size?: number; color?: string }) => <Icon name="menu-book" {...props} />,
   Document: (props: { size?: number; color?: string }) => <Icon name="description" {...props} />,
+  Download: (props: { size?: number; color?: string }) => <Icon name="file-download" {...props} />,
   Clock: (props: { size?: number; color?: string }) => <Icon name="access-time" {...props} />,
   Money: (props: { size?: number; color?: string }) => <Icon name="attach-money" {...props} />,
   Target: (props: { size?: number; color?: string }) => <Icon name="gps-fixed" {...props} />,
