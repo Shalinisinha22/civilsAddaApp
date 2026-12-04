@@ -83,10 +83,15 @@ export const api = {
         method: 'POST',
         body: JSON.stringify({ name, phoneNumber, password, email }),
       }),
-    sendRegistrationOtp: (name: string, phoneNumber: string, password: string, email: string) =>
+    sendRegistrationOtp: (email: string) =>
       apiRequest<{ message?: string }>('/auth/register/send-otp', {
         method: 'POST',
-        body: JSON.stringify({ name, phoneNumber, password, email }),
+        body: JSON.stringify({ email }),
+      }),
+    checkRegistrationOtp: (email: string, otp: string) =>
+      apiRequest<{ message?: string }>('/auth/register/check-otp', {
+        method: 'POST',
+        body: JSON.stringify({ email, otp }),
       }),
     verifyRegistrationOtp: (
       name: string,

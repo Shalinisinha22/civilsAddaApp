@@ -26,9 +26,11 @@ const LoginScreen: React.FC = () => {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
 
-  // Registration email verification state
-  const [registerStep, setRegisterStep] = useState<'form' | 'otp'>('form');
+  // Inline registration email verification state
+  const [emailOtpSent, setEmailOtpSent] = useState(false);
   const [registerOtp, setRegisterOtp] = useState('');
+  const [emailVerified, setEmailVerified] = useState(false);
+  const [emailVerifyLoading, setEmailVerifyLoading] = useState(false);
 
   // Forgot password state
   const [isForgotPassword, setIsForgotPassword] = useState(false);
@@ -39,7 +41,7 @@ const LoginScreen: React.FC = () => {
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
 
-  const { login, register, verifyRegistrationOtp, googleSignIn, isAuthenticated, loading: authLoading } = useAuth();
+  const { login, register, googleSignIn, isAuthenticated, loading: authLoading } = useAuth();
   const { addToast } = useToast();
   const navigation = useNavigation<any>();
   const { t } = useTranslation();
@@ -111,38 +113,16 @@ const LoginScreen: React.FC = () => {
           setLoading(false);
           return;
         }
-        if (registerStep === 'form') {
-          const res = await api.auth.sendRegistrationOtp(
-            trimmedName,
-            phoneNumber.trim(),
-            password,
-            trimmedEmail,
-          );
-          addToast(res.message || '4-digit verification code sent to your email', 'success');
-          setEmail(trimmedEmail);
-          setRegisterOtp('');
-          setRegisterStep('otp');
+        if (!emailVerified) {
+          addToast('Please verify your email with the 4-digit OTP first', 'error');
           setLoading(false);
           return;
-        } else {
-          const cleanRegOtp = registerOtp.trim();
-          if (!/^\d{4}$/.test(cleanRegOtp)) {
-            addToast('Please enter the 4-digit verification code', 'error');
-            setLoading(false);
-            return;
-          }
-          await verifyRegistrationOtp(
-            trimmedName,
-            phoneNumber.trim(),
-            password,
-            trimmedEmail,
-            cleanRegOtp,
-          );
-          addToast(
-            t('registrationSuccess') || 'Email verified & registration successful! Redirecting...',
-            'success',
-          );
         }
+        await register(trimmedName, phoneNumber.trim(), password, trimmedEmail);
+        addToast(
+          t('registrationSuccess') || 'Registration successful! Redirecting...',
+          'success',
+        );
       }
       setTimeout(() => {
         navigation.replace('App');
@@ -176,6 +156,46 @@ const LoginScreen: React.FC = () => {
       addToast(error.message || 'Demo login failed', 'error');
     } finally {
       setLoading(false);
+    }
+  };
+
+  const handleSendRegisterEmailOtp = async () => {
+    const trimmedEmail = email.trim().toLowerCase();
+    if (!trimmedEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(trimmedEmail)) {
+      addToast('Please enter a valid email address', 'error');
+      return;
+    }
+    setEmailVerifyLoading(true);
+    try {
+      const res = await api.auth.sendRegistrationOtp(trimmedEmail);
+      addToast(res.message || '4-digit OTP sent to your email', 'success');
+      setEmail(trimmedEmail);
+      setRegisterOtp('');
+      setEmailOtpSent(true);
+    } catch (error: any) {
+      addToast(error.message || 'Failed to send OTP', 'error');
+    } finally {
+      setEmailVerifyLoading(false);
+    }
+  };
+
+  const handleCheckRegisterEmailOtp = async () => {
+    const trimmedEmail = email.trim().toLowerCase();
+    const cleanOtp = registerOtp.trim();
+    if (!/^\d{4}$/.test(cleanOtp)) {
+      addToast('Please enter the 4-digit OTP', 'error');
+      return;
+    }
+    setEmailVerifyLoading(true);
+    try {
+      const res = await api.auth.checkRegistrationOtp(trimmedEmail, cleanOtp);
+      addToast(res.message || 'Email verified!', 'success');
+      setEmailVerified(true);
+      setEmailOtpSent(false);
+    } catch (error: any) {
+      addToast(error.message || 'Invalid or expired OTP', 'error');
+    } finally {
+      setEmailVerifyLoading(false);
     }
   };
 
@@ -330,8 +350,6 @@ const LoginScreen: React.FC = () => {
                     : 'Create a new password for your account'
                   : isLogin
                   ? t('loginSubtitle') || 'Sign in to access your dashboard'
-                  : registerStep === 'otp'
-                  ? `Enter the 4-digit verification code sent to ${email}`
                   : t('registerSubtitle') || 'Start your journey with Civils Adda'}
               </Text>
             </View>
@@ -454,7 +472,6 @@ const LoginScreen: React.FC = () => {
                 style={[styles.toggleButton, isLogin && styles.toggleButtonActive]}
                 onPress={() => {
                   setIsLogin(true);
-                  setRegisterStep('form');
                 }}
               >
                 <Text
@@ -467,7 +484,6 @@ const LoginScreen: React.FC = () => {
                 style={[styles.toggleButton, !isLogin && styles.toggleButtonActive]}
                 onPress={() => {
                   setIsLogin(false);
-                  setRegisterStep('form');
                 }}
               >
                 <Text
@@ -477,52 +493,6 @@ const LoginScreen: React.FC = () => {
                 </Text>
               </TouchableOpacity>
             </View>
-
-            {!isLogin && registerStep === 'otp' ? (
-              <View>
-                <View style={styles.inputContainer}>
-                  <Text style={styles.label}>
-                    4-Digit Email Verification Code <Text style={styles.requiredStar}>*</Text>
-                  </Text>
-                  <TextInput
-                    style={[styles.input, styles.otpInput]}
-                    value={registerOtp}
-                    onChangeText={(text) => setRegisterOtp(text.replace(/\D/g, '').slice(0, 4))}
-                    placeholder="0000"
-                    placeholderTextColor={colors.gray400}
-                    keyboardType="number-pad"
-                    maxLength={4}
-                  />
-                </View>
-                <View style={styles.forgotActionsRow}>
-                  <TouchableOpacity onPress={() => setRegisterStep('form')}>
-                    <Text style={styles.backLinkText}>Change details / email</Text>
-                  </TouchableOpacity>
-                  <TouchableOpacity
-                    disabled={loading}
-                    onPress={async () => {
-                      setLoading(true);
-                      try {
-                        const res = await api.auth.sendRegistrationOtp(
-                          name.trim(),
-                          phoneNumber.trim(),
-                          password,
-                          email.trim().toLowerCase(),
-                        );
-                        addToast(res.message || 'Code resent to your email', 'success');
-                      } catch (err: any) {
-                        addToast(err.message || 'Failed to resend code', 'error');
-                      } finally {
-                        setLoading(false);
-                      }
-                    }}
-                  >
-                    <Text style={styles.forgotLink}>Resend code</Text>
-                  </TouchableOpacity>
-                </View>
-              </View>
-            ) : (
-              <>
 
             {/* Form */}
             {!isLogin && (
@@ -564,18 +534,66 @@ const LoginScreen: React.FC = () => {
 
             {!isLogin && (
               <View style={styles.inputContainer}>
-                <Text style={styles.label}>
-                  {t('emailAddress') || 'Email Address'} <Text style={styles.requiredStar}>*</Text>
-                </Text>
-                <TextInput
-                  style={styles.input}
-                  value={email}
-                  onChangeText={setEmail}
-                  placeholder={t('emailPlaceholder') || 'your.email@example.com'}
-                  placeholderTextColor={colors.gray400}
-                  keyboardType="email-address"
-                  autoCapitalize="none"
-                />
+                <View style={styles.labelRow}>
+                  <Text style={styles.label}>
+                    {t('emailAddress') || 'Email Address'} <Text style={styles.requiredStar}>*</Text>
+                  </Text>
+                  {emailVerified && (
+                    <Text style={styles.verifiedInlineText}>✓ Verified</Text>
+                  )}
+                </View>
+                <View style={styles.inlineRow}>
+                  <TextInput
+                    style={[styles.input, { flex: 1 }]}
+                    value={email}
+                    onChangeText={(text) => {
+                      setEmail(text);
+                      if (emailVerified || emailOtpSent) {
+                        setEmailVerified(false);
+                        setEmailOtpSent(false);
+                        setRegisterOtp('');
+                      }
+                    }}
+                    placeholder={t('emailPlaceholder') || 'your.email@example.com'}
+                    placeholderTextColor={colors.gray400}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                  />
+                  {!emailVerified && (
+                    <TouchableOpacity
+                      style={styles.inlineVerifyBtn}
+                      onPress={handleSendRegisterEmailOtp}
+                      disabled={emailVerifyLoading}
+                    >
+                      <Text style={styles.inlineVerifyBtnText}>
+                        {emailVerifyLoading ? '...' : emailOtpSent ? 'Resend' : 'Verify'}
+                      </Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+
+                {emailOtpSent && !emailVerified && (
+                  <View style={styles.inlineOtpBox}>
+                    <TextInput
+                      style={[styles.input, styles.otpInput, { flex: 1, backgroundColor: colors.white }]}
+                      value={registerOtp}
+                      onChangeText={(text) => setRegisterOtp(text.replace(/\D/g, '').slice(0, 4))}
+                      placeholder="0000"
+                      placeholderTextColor={colors.gray400}
+                      keyboardType="number-pad"
+                      maxLength={4}
+                    />
+                    <TouchableOpacity
+                      style={styles.inlineConfirmBtn}
+                      onPress={handleCheckRegisterEmailOtp}
+                      disabled={emailVerifyLoading}
+                    >
+                      <Text style={styles.inlineConfirmBtnText}>
+                        {emailVerifyLoading ? '...' : 'Verify OTP'}
+                      </Text>
+                    </TouchableOpacity>
+                  </View>
+                )}
               </View>
             )}
 
@@ -602,8 +620,6 @@ const LoginScreen: React.FC = () => {
                 </Text>
               )}
             </View>
-              </>
-            )}
 
             <TouchableOpacity
               style={[styles.submitButton, loading && styles.submitButtonDisabled]}
@@ -615,9 +631,7 @@ const LoginScreen: React.FC = () => {
                   ? t('pleaseWait') || 'Please wait...'
                   : isLogin
                   ? t('signIn') || 'Sign In'
-                  : registerStep === 'otp'
-                  ? 'Verify & Create Account'
-                  : 'Verify Email & Continue'}
+                  : t('createAccount') || 'Create Account'}
               </Text>
             </TouchableOpacity>
 
@@ -941,6 +955,56 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     letterSpacing: 8,
     fontSize: 18,
+    fontWeight: '700',
+  },
+  verifiedInlineText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#059669',
+    marginBottom: 6,
+  },
+  inlineRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  inlineVerifyBtn: {
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    borderRadius: 10,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  inlineVerifyBtnText: {
+    color: colors.primary,
+    fontSize: 12,
+    fontWeight: '700',
+  },
+  inlineOtpBox: {
+    marginTop: 8,
+    padding: 10,
+    backgroundColor: '#EFF6FF',
+    borderWidth: 1,
+    borderColor: '#BFDBFE',
+    borderRadius: 10,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  inlineConfirmBtn: {
+    backgroundColor: colors.primary,
+    borderRadius: 8,
+    paddingHorizontal: 14,
+    paddingVertical: 11,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  inlineConfirmBtnText: {
+    color: colors.white,
+    fontSize: 12,
     fontWeight: '700',
   },
 });
