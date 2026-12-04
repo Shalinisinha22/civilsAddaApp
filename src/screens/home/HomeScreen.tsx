@@ -18,7 +18,6 @@ import { useToast } from '@contexts/ToastContext';
 import type { AppNavigationParamList } from '@navigation/types';
 import { Icons, Icon } from '@components/Icons';
 import BannerCarousel from '@components/BannerCarousel';
-import EmailVerificationBanner from '@components/EmailVerificationBanner';
 import { resolveImageUrl } from '@config/env';
 
 type NavigationProp = NativeStackNavigationProp<AppNavigationParamList>;
@@ -106,9 +105,6 @@ const HomeScreen: React.FC = () => {
     <ScrollView style={styles.root} contentContainerStyle={styles.content}>
       {/* Banner carousel */}
       <BannerCarousel />
-
-      {/* Email Verification Status / Action */}
-      <EmailVerificationBanner />
 
       {/* Series */}
       <View style={styles.section}>
