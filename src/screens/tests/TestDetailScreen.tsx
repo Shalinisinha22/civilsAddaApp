@@ -17,6 +17,7 @@ import { colors } from '@theme/colors';
 import { api } from '@api/api';
 import RazorpayCheckout from 'react-native-razorpay';
 import { RAZORPAY_KEY_ID } from '@config/env';
+import { getTotalWithGst } from '@utils/purchase';
 import { useAuth } from '@contexts/AuthContext';
 import { useToast } from '@contexts/ToastContext';
 import type { AppNavigationParamList } from '@navigation/types';
@@ -796,7 +797,12 @@ const TestDetailScreen: React.FC = () => {
                 {/* Direct Buy for Test */}
                 {test.price > 0 && (
                   <View style={styles.directBuySection}>
-                    <Text style={styles.priceText}>₹{test.price}</Text>
+                    <Text style={styles.priceText}>
+                      ₹{test.price}{' '}
+                      <Text style={styles.priceSubText}>
+                        + 18% GST (Total ₹{getTotalWithGst(test.price)})
+                      </Text>
+                    </Text>
                     <Text style={styles.priceSubText}>Direct purchase (Immediate Access)</Text>
                     <TouchableOpacity
                       style={[styles.primaryButton, buying && styles.disabledButton]}
@@ -807,7 +813,9 @@ const TestDetailScreen: React.FC = () => {
                       {buying ? (
                         <ActivityIndicator size="small" color={colors.white} />
                       ) : (
-                        <Text style={styles.primaryButtonText}>Buy Now • ₹{test.price}</Text>
+                        <Text style={styles.primaryButtonText}>
+                          Buy Now • ₹{getTotalWithGst(test.price)} (incl. GST)
+                        </Text>
                       )}
                     </TouchableOpacity>
                   </View>
@@ -832,7 +840,9 @@ const TestDetailScreen: React.FC = () => {
                         )}
                         <View style={styles.pkgInfo}>
                           <Text style={styles.pkgName} numberOfLines={1}>{pkg.name}</Text>
-                          <Text style={styles.pkgPrice}>₹{pkg.price}</Text>
+                          <Text style={styles.pkgPrice}>
+                            {pkg.price > 0 ? `₹${pkg.price} + 18% GST` : 'Free'}
+                          </Text>
                         </View>
                         <TouchableOpacity
                           style={[styles.pkgBuyButton, buying && styles.disabledButton]}
@@ -841,7 +851,7 @@ const TestDetailScreen: React.FC = () => {
                           activeOpacity={0.8}
                         >
                           <Text style={styles.pkgBuyButtonText}>
-                            {pkg.price > 0 ? `Buy ₹${pkg.price}` : 'Free'}
+                            {pkg.price > 0 ? `Buy ₹${getTotalWithGst(pkg.price)}` : 'Free'}
                           </Text>
                         </TouchableOpacity>
                       </View>

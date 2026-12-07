@@ -16,9 +16,10 @@ import { useTranslation } from 'react-i18next';
 import { api } from '@api/api';
 import { colors } from '@theme/colors';
 import type { AppNavigationParamList } from '@navigation/types';
-import { useCart } from '@contexts/CartContext';
+import { useAuth } from '@contexts/AuthContext';
 import { useToast } from '@contexts/ToastContext';
 import { resolveImageUrl } from '@config/env';
+import { buyPackageNow } from '@utils/purchase';
 
 type NavigationProp = NativeStackNavigationProp<AppNavigationParamList, 'Tests'>;
 type TestsRouteProp = RouteProp<AppNavigationParamList, 'Tests'>;
@@ -55,7 +56,7 @@ const TestsScreen: React.FC = () => {
   const seriesId = route.params?.seriesId;
   const seriesName = route.params?.seriesName;
   const { t } = useTranslation();
-  const { addToCart } = useCart();
+  const { isAuthenticated, user } = useAuth();
   const { addToast } = useToast();
 
   const [packages, setPackages] = useState<Package[]>([]);
@@ -63,7 +64,7 @@ const TestsScreen: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [seriesList, setSeriesList] = useState<{ id: string; name: string }[]>([]);
   const [selectedSeriesId, setSelectedSeriesId] = useState<string | undefined>(seriesId);
-  const [addingToCartId, setAddingToCartId] = useState<string | null>(null);
+  const [buyingPackageId, setBuyingPackageId] = useState<string | null>(null);
 
   const loadPackages = async () => {
     try {
@@ -106,24 +107,21 @@ const TestsScreen: React.FC = () => {
     return { count: filteredPackages.length, totalTests, totalValue, owned };
   }, [filteredPackages]);
 
-  const handleAddPackageToCart = (pkg: Package) => {
-    setAddingToCartId(pkg.id);
-    addToCart({
-      id: pkg.id,
-      title: pkg.name,
-      description: pkg.description || '',
-      price: pkg.price || 0,
-      durationMinutes: 0,
-      totalQuestions: 0,
-      kind: 'package',
-      totalTests: pkg.totalTests,
+  const handleBuyPackage = (pkg: Package) => {
+    if (buyingPackageId) return;
+    buyPackageNow(pkg, {
+      isAuthenticated,
+      user,
+      navigation,
+      addToast,
+      onStart: () => setBuyingPackageId(pkg.id),
+      onSuccess: () => loadPackages(),
+      onFinally: () => setBuyingPackageId(null),
     });
-    addToast(`${pkg.name} added to cart!`, 'success');
-    setTimeout(() => setAddingToCartId(null), 600);
   };
 
   const renderItem = ({ item: pkg }: { item: Package }) => {
-    const isAdding = addingToCartId === pkg.id;
+    const isBuying = buyingPackageId === pkg.id;
     return (
       <View style={styles.card}>
         <TouchableOpacity
@@ -144,7 +142,9 @@ const TestsScreen: React.FC = () => {
           </View>
         </TouchableOpacity>
         <View style={styles.cardActions}>
-          <Text style={styles.cardPrice}>{pkg.price === 0 ? 'Free' : `₹${pkg.price}`}</Text>
+          <Text style={styles.cardPrice}>
+            {pkg.price === 0 ? 'Free' : `₹${pkg.price} + 18% GST`}
+          </Text>
           <View style={styles.cardActionsRight}>
             <TouchableOpacity
               style={styles.cardViewBtn}
@@ -161,11 +161,11 @@ const TestsScreen: React.FC = () => {
               </TouchableOpacity>
             ) : (
               <TouchableOpacity
-                style={[styles.cardCartBtn, isAdding && { opacity: 0.6 }]}
-                onPress={() => handleAddPackageToCart(pkg)}
-                disabled={isAdding}
+                style={[styles.cardCartBtn, isBuying && { opacity: 0.6 }]}
+                onPress={() => handleBuyPackage(pkg)}
+                disabled={isBuying}
               >
-                <Text style={styles.cardCartBtnText}>{isAdding ? 'Adding...' : 'Add to Cart'}</Text>
+                <Text style={styles.cardCartBtnText}>{isBuying ? 'Processing...' : 'Buy Now'}</Text>
               </TouchableOpacity>
             )}
           </View>

@@ -71,6 +71,7 @@ export const Icons = {
   Statistics: (props: { size?: number; color?: string }) => <Icon name="bar-chart" {...props} />,
   Cart: (props: { size?: number; color?: string }) => <Icon name="shopping-cart" {...props} />,
   Settings: (props: { size?: number; color?: string }) => <Icon name="settings" {...props} />,
+  Person: (props: { size?: number; color?: string }) => <Icon name="person" {...props} />,
   Trending: (props: { size?: number; color?: string }) => <Icon name="trending-up" {...props} />,
   Home: (props: { size?: number; color?: string }) => <Icon name="home" {...props} />,
   MedalGold: (props: { size?: number; color?: string }) => <Icon name="emoji-events" {...props} library="material" />,
