@@ -360,9 +360,9 @@ const TestDetailScreen: React.FC = () => {
             <Text style={styles.statLabel}>Marking (C/W/U)</Text>
           </View>
           <View style={styles.statBox}>
-            <View style={[styles.typePill, test.isDemo ? styles.typeDemo : test.price === 0 ? styles.typePackage : styles.typePaid]}>
-              <Text style={[styles.typePillText, test.isDemo ? styles.typeDemoText : test.price === 0 ? styles.typePackageText : styles.typePaidText]}>
-                {test.isDemo ? 'Demo' : test.price === 0 ? 'Package' : 'Premium'}
+            <View style={[styles.typePill, test.isDemo ? styles.typeDemo : (test.price === 0 || (test.packages && test.packages.length > 0)) ? styles.typePackage : styles.typePaid]}>
+              <Text style={[styles.typePillText, test.isDemo ? styles.typeDemoText : (test.price === 0 || (test.packages && test.packages.length > 0)) ? styles.typePackageText : styles.typePaidText]}>
+                {test.isDemo ? 'Demo' : (test.price === 0 || (test.packages && test.packages.length > 0)) ? 'Package' : 'Premium'}
               </Text>
             </View>
             <Text style={styles.statLabel}>Type</Text>
@@ -480,7 +480,7 @@ const TestDetailScreen: React.FC = () => {
         const isDateRestricted = isBeforeStart || isAfterEnd;
         return (
       <View style={styles.card}>
-        {test.price === 0 && !test.isDemo && test.packages.length > 0 ? (
+        {!test.isDemo && test.packages && test.packages.length > 0 ? (
           <>
             {test.packages.map((pkg, i) => (
               <View key={pkg.id || i} style={[styles.pkgRow, i > 0 ? { marginTop: 6 } : null]}>
@@ -497,7 +497,7 @@ const TestDetailScreen: React.FC = () => {
                 </View>
                 <TouchableOpacity
                   style={styles.pkgViewButton}
-                  onPress={() => navigation.navigate('Tests')}
+                  onPress={() => navigation.navigate('PackageDetail', { packageId: pkg.id, packageName: pkg.name })}
                   activeOpacity={0.7}
                 >
                   <Text style={styles.pkgViewButtonText}>View</Text>

@@ -10,6 +10,7 @@ import {
 } from 'react-native';
 import { useAuth } from '@contexts/AuthContext';
 import { useToast } from '@contexts/ToastContext';
+import { useTheme } from '@contexts/ThemeContext';
 import { colors } from '@theme/colors';
 import { Icons } from '@components/Icons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -18,6 +19,7 @@ import { useTranslation } from 'react-i18next';
 const SettingsScreen: React.FC = () => {
   const { user, logout, updateProfile } = useAuth();
   const { addToast } = useToast();
+  const { isDark, palette, setMode } = useTheme();
   const [name, setName] = useState(user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
   const [phone, setPhone] = useState(user?.phone || '');
@@ -85,17 +87,60 @@ const SettingsScreen: React.FC = () => {
   };
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={styles.content}>
+    <ScrollView style={[styles.root, { backgroundColor: palette.background }]} contentContainerStyle={styles.content}>
       <View style={styles.header}>
-        <Text style={styles.title}>{t('settings')}</Text>
-        <Text style={styles.subtitle}>
+        <Text style={[styles.title, { color: palette.text }]}>{t('settings')}</Text>
+        <Text style={[styles.subtitle, { color: palette.textSecondary }]}>
           {t('settingsSubtitle') || 'Manage your account settings and preferences'}
         </Text>
       </View>
 
       <View style={styles.section}>
+        {/* Appearance (Light / Dark Mode) */}
+        <View style={[styles.sectionCard, { backgroundColor: palette.card, borderColor: palette.border, paddingBottom: 14 }]}>
+          <Text style={[styles.sectionTitle, { color: palette.text }]}>Appearance</Text>
+          <View style={styles.languageRow}>
+            <TouchableOpacity
+              style={[
+                styles.languageButton,
+                { borderColor: palette.border },
+                !isDark && styles.languageButtonActive,
+              ]}
+              onPress={() => setMode('light')}
+            >
+              <Text
+                style={[
+                  styles.languageButtonText,
+                  { color: palette.text },
+                  !isDark && styles.languageButtonTextActive,
+                ]}
+              >
+                ☀️ Light Mode
+              </Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[
+                styles.languageButton,
+                { borderColor: palette.border },
+                isDark && styles.languageButtonActive,
+              ]}
+              onPress={() => setMode('dark')}
+            >
+              <Text
+                style={[
+                  styles.languageButtonText,
+                  { color: palette.text },
+                  isDark && styles.languageButtonTextActive,
+                ]}
+              >
+                🌙 Dark Mode
+              </Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+
         {/* Profile Settings */}
-        <View style={styles.sectionCard}>
+        <View style={[styles.sectionCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
           <Text style={styles.sectionTitle}>
             {t('profileInformation') || 'Profile Information'}
           </Text>

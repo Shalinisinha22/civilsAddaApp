@@ -269,6 +269,16 @@ export const api = {
     getPerformance: () => apiRequest<any>('/performance'),
   },
   notifications: {
+    getAll: (limit = 50) =>
+      apiRequest<Array<{
+        id: string;
+        title: string;
+        message: string;
+        imageUrl?: string;
+        packageId?: string | null;
+        testId?: string | null;
+        sentAt: string;
+      }>>(`/notifications?limit=${limit}`),
     registerDeviceToken: (token: string, platform: 'android' | 'ios' = 'android') =>
       apiRequest<{ message: string }>('/notifications/device-token', {
         method: 'POST',

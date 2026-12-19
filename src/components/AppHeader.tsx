@@ -3,6 +3,7 @@ import { View, Text, StyleSheet, TouchableOpacity, Platform, Image } from 'react
 import { useNavigation } from '@react-navigation/native';
 import { DrawerActions } from '@react-navigation/native';
 import { colors, elevation, typography, spacing } from '@theme/colors';
+import { useTheme } from '@contexts/ThemeContext';
 import { useTranslation } from 'react-i18next';
 
 type AppHeaderProps = {
@@ -12,6 +13,7 @@ type AppHeaderProps = {
 const AppHeader: React.FC<AppHeaderProps> = ({ routeName }) => {
   const navigation = useNavigation<any>();
   const { t } = useTranslation();
+  const { isDark, palette, toggleTheme } = useTheme();
 
   // Safely check if can go back
   let canGoBack = false;
@@ -34,23 +36,42 @@ const AppHeader: React.FC<AppHeaderProps> = ({ routeName }) => {
   };
 
   return (
-    <View style={styles.container}>
+    <View style={[styles.container, { backgroundColor: palette.surface, borderBottomColor: palette.border }]}>
       <View style={styles.left}>
         {canGoBack && !isAuth ? (
           <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
-            <Text style={styles.backText}>{'‹'}</Text>
+            <Text style={[styles.backText, { color: palette.text }]}>{'‹'}</Text>
           </TouchableOpacity>
         ) : (
           <TouchableOpacity
             onPress={handleOpenDrawer}
             style={styles.menuButton}
           >
-            <Text style={styles.menuIcon}>☰</Text>
+            <Text style={[styles.menuIcon, { color: palette.text }]}>☰</Text>
           </TouchableOpacity>
         )}
         <Image source={require('../assets/logo.jpg')} style={styles.logoImage} />
-        <Text style={styles.title}>{t('appName')}</Text>
+        <Text style={[styles.title, { color: palette.text }]}>{t('appName')}</Text>
       </View>
+
+      {!isAuth && (
+        <View style={styles.right}>
+          <TouchableOpacity
+            onPress={toggleTheme}
+            style={styles.iconButton}
+            accessibilityLabel="Toggle dark mode"
+          >
+            <Text style={styles.iconText}>{isDark ? '☀️' : '🌙'}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            onPress={() => navigation.navigate('Notifications')}
+            style={styles.iconButton}
+            accessibilityLabel="Notifications"
+          >
+            <Text style={styles.iconText}>🔔</Text>
+          </TouchableOpacity>
+        </View>
+      )}
     </View>
   );
 };
@@ -120,6 +141,21 @@ const styles = StyleSheet.create({
     color: colors.onSurface,
     flex: 1,
     fontWeight: '700',
+  },
+  right: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 2,
+  },
+  iconButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  iconText: {
+    fontSize: 18,
   },
 });
 

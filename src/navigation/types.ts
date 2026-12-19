@@ -22,6 +22,7 @@ export type StackParamList = {
   PaymentFailure: undefined;
   PackageDetail: { packageId: string; packageName?: string };
   CategoryTests: { packageId: string; categoryName: string; packageName?: string };
+  Notifications: undefined;
 };
 
 // Drawer routes (must match DrawerParamList in AppDrawer)

@@ -8,6 +8,7 @@ import PaymentSuccessScreen from '@screens/payment/PaymentSuccessScreen';
 import PaymentFailureScreen from '@screens/payment/PaymentFailureScreen';
 import PackageDetailScreen from '@screens/tests/PackageDetailScreen';
 import CategoryTestsScreen from '@screens/tests/CategoryTestsScreen';
+import NotificationsScreen from '@screens/notifications/NotificationsScreen';
 import { StackParamList } from './types';
 
 const Stack = createNativeStackNavigator<StackParamList & { MainDrawer: undefined }>();
@@ -27,6 +28,7 @@ const AppStack: React.FC = () => {
       <Stack.Screen name="PaymentFailure" component={PaymentFailureScreen} />
       <Stack.Screen name="PackageDetail" component={PackageDetailScreen} />
       <Stack.Screen name="CategoryTests" component={CategoryTestsScreen} />
+      <Stack.Screen name="Notifications" component={NotificationsScreen} />
     </Stack.Navigator>
   );
 };

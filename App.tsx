@@ -5,11 +5,12 @@ import { disableSystemFontScaling } from '@utils/fontScaling';
 disableSystemFontScaling();
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
-import { NavigationContainer, NavigationContainerRef } from '@react-navigation/native';
+import { NavigationContainer, NavigationContainerRef, DefaultTheme, DarkTheme } from '@react-navigation/native';
 import RootNavigator from '@navigation/RootNavigator';
 import { AuthProvider, useAuth } from '@contexts/AuthContext';
 import { ToastProvider } from '@contexts/ToastContext';
 import { CartProvider } from '@contexts/CartContext';
+import { ThemeProvider, useTheme } from '@contexts/ThemeContext';
 import AppHeader from '@components/AppHeader';
 import './src/i18n';
 import { colors } from '@theme/colors';
@@ -22,6 +23,7 @@ import {
 
 const AppContent: React.FC = () => {
   const { loading, isAuthenticated } = useAuth();
+  const { isDark, palette } = useTheme();
   const navigationRef = useRef<NavigationContainerRef<any>>(null);
   const [routeName, setRouteName] = useState<string | null>(null);
 
@@ -57,6 +59,7 @@ const AppContent: React.FC = () => {
   return (
     <NavigationContainer
       ref={navigationRef}
+      theme={isDark ? DarkTheme : DefaultTheme}
       onReady={() => {
         const currentRoute = navigationRef.current?.getCurrentRoute();
         setRouteName(currentRoute?.name || null);
@@ -66,11 +69,14 @@ const AppContent: React.FC = () => {
         setRouteName(currentRoute?.name || null);
       }}
     >
-      <SafeAreaView style={styles.root} edges={['top', 'left', 'right']}>
-        <StatusBar barStyle="dark-content" backgroundColor={colors.white} />
+      <SafeAreaView style={[styles.root, { backgroundColor: palette.background }]} edges={['top', 'left', 'right']}>
+        <StatusBar
+          barStyle={isDark ? 'light-content' : 'dark-content'}
+          backgroundColor={palette.surface}
+        />
         {routeName && routeName !== 'Login' && <AppHeader routeName={routeName} />}
 
-        <SafeAreaView style={styles.content} edges={['bottom', 'left', 'right']}>
+        <SafeAreaView style={[styles.content, { backgroundColor: palette.background }]} edges={['bottom', 'left', 'right']}>
           <RootNavigator />
         </SafeAreaView>
       </SafeAreaView>
@@ -82,13 +88,15 @@ function App(): JSX.Element {
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
       <SafeAreaProvider>
-        <ToastProvider>
-          <CartProvider>
-            <AuthProvider>
-              <AppContent />
-            </AuthProvider>
-          </CartProvider>
-        </ToastProvider>
+        <ThemeProvider>
+          <ToastProvider>
+            <CartProvider>
+              <AuthProvider>
+                <AppContent />
+              </AuthProvider>
+            </CartProvider>
+          </ToastProvider>
+        </ThemeProvider>
       </SafeAreaProvider>
     </GestureHandlerRootView>
   );
