@@ -9,8 +9,9 @@ import { api } from '@api/api';
 import { colors } from '@theme/colors';
 import type { AppNavigationParamList } from '@navigation/types';
 import type { PackageCategorySummary, TestSummary } from '@types/models';
-import { useCart } from '@contexts/CartContext';
+import { useAuth } from '@contexts/AuthContext';
 import { useToast } from '@contexts/ToastContext';
+import { buyPackageNow, getTotalWithGst } from '@utils/purchase';
 import { Icons, CategoryIcon } from '@components/Icons';
 import { resolveImageUrl } from '@config/env';
 
@@ -31,14 +32,14 @@ const categoryColors: Record<string, string> = {
 const PackageDetailScreen: React.FC = () => {
   const navigation = useNavigation<NavProp>();
   const route = useRoute<RoutePropType>();
-  const { addToCart } = useCart();
+  const { isAuthenticated, user } = useAuth();
   const { addToast } = useToast();
 
   const { packageId } = route.params;
   const [pkg, setPkg] = useState<PackageCategorySummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [expandedCats, setExpandedCats] = useState<Set<string>>(new Set());
-  const [addingToCart, setAddingToCart] = useState(false);
+  const [buying, setBuying] = useState(false);
 
   useEffect(() => {
     loadPackage();
@@ -72,21 +73,20 @@ const PackageDetailScreen: React.FC = () => {
     });
   };
 
-  const handleAddToCart = () => {
-    if (!pkg) return;
-    setAddingToCart(true);
-    addToCart({
-      id: packageId,
-      title: pkg.name,
-      description: pkg.description || '',
-      price: pkg.price || 0,
-      durationMinutes: 0,
-      totalQuestions: 0,
-      kind: 'package',
-      totalTests: pkg.totalTests,
-    });
-    addToast(`${pkg.name} added to cart!`, 'success');
-    setTimeout(() => setAddingToCart(false), 600);
+  const handleBuyPackage = () => {
+    if (!pkg || buying) return;
+    buyPackageNow(
+      { id: packageId, name: pkg.name, price: pkg.price || 0 },
+      {
+        isAuthenticated,
+        user,
+        navigation,
+        addToast,
+        onStart: () => setBuying(true),
+        onSuccess: () => loadPackage(),
+        onFinally: () => setBuying(false),
+      }
+    );
   };
 
   if (loading) {
@@ -112,7 +112,7 @@ const PackageDetailScreen: React.FC = () => {
   return (
     <ScrollView style={styles.root}>
       <View style={styles.header}>
-        <TouchableOpacity style={styles.backBtn} onPress={() => navigation.goBack()}>
+        <TouchableOpacity style={styles.backBtn} onPress={() => { if (navigation.canGoBack()) { navigation.goBack(); } else { navigation.navigate('Tests'); } }}>
           <Text style={styles.backBtnText}>{'←'}</Text>
         </TouchableOpacity>
         <Text style={styles.headerTitle}>{pkg.name}</Text>
@@ -136,25 +136,29 @@ const PackageDetailScreen: React.FC = () => {
         </View>
         <View style={styles.priceRow}>
           <Text style={styles.priceValue}>₹{pkg.price}</Text>
-          {pkg.price > 0 ? <Text style={styles.priceLabel}> one-time</Text> : null}
+          {pkg.price > 0 ? (
+            <Text style={styles.priceLabel}>
+              {' '}+ 18% GST (Total ₹{getTotalWithGst(pkg.price)})
+            </Text>
+          ) : null}
         </View>
 
-        {!pkg.isPurchased ? (
+        {pkg.price > 0 && !pkg.isPurchased ? (
           <TouchableOpacity
-            style={[styles.addToCartBtn, addingToCart && { opacity: 0.6 }]}
-            onPress={handleAddToCart}
-            disabled={addingToCart}
+            style={[styles.addToCartBtn, buying && { opacity: 0.6 }]}
+            onPress={handleBuyPackage}
+            disabled={buying}
           >
             <Text style={styles.addToCartBtnText}>
-              {addingToCart ? 'Adding...' : pkg.price > 0 ? 'Add to Cart' : 'Get Free'}
+              {buying ? 'Processing...' : `Buy Now • ₹${getTotalWithGst(pkg.price)} (incl. GST)`}
             </Text>
           </TouchableOpacity>
-        ) : (
+        ) : pkg.isPurchased ? (
           <View style={styles.purchasedBadge}>
             <Icons.Check size={18} color={colors.white} />
             <Text style={styles.purchasedBadgeText}> Purchased</Text>
           </View>
-        )}
+        ) : null}
       </View>
 
       <View style={styles.categoriesSection}>
@@ -192,7 +196,7 @@ const PackageDetailScreen: React.FC = () => {
                           {test.totalQuestions ? ` • ${test.totalQuestions} Q` : ''}
                         </Text>
                       </View>
-        {pkg.isPurchased || test.isPurchased || test.isDemo ? (
+        {pkg.isPurchased || pkg.price === 0 || test.isPurchased || test.isDemo || test.price === 0 ? (
           <TouchableOpacity
             style={styles.startBtn}
             onPress={() => navigation.navigate('TestDetail', { testId: test.id })}

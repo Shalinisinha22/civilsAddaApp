@@ -54,6 +54,7 @@ export const CategoryIcon: React.FC<{ category?: string; size?: number; color?: 
 export const Icons = {
   Book: (props: { size?: number; color?: string }) => <Icon name="menu-book" {...props} />,
   Document: (props: { size?: number; color?: string }) => <Icon name="description" {...props} />,
+  Download: (props: { size?: number; color?: string }) => <Icon name="file-download" {...props} />,
   Clock: (props: { size?: number; color?: string }) => <Icon name="access-time" {...props} />,
   Money: (props: { size?: number; color?: string }) => <Icon name="attach-money" {...props} />,
   Target: (props: { size?: number; color?: string }) => <Icon name="gps-fixed" {...props} />,
@@ -70,6 +71,7 @@ export const Icons = {
   Statistics: (props: { size?: number; color?: string }) => <Icon name="bar-chart" {...props} />,
   Cart: (props: { size?: number; color?: string }) => <Icon name="shopping-cart" {...props} />,
   Settings: (props: { size?: number; color?: string }) => <Icon name="settings" {...props} />,
+  Person: (props: { size?: number; color?: string }) => <Icon name="person" {...props} />,
   Trending: (props: { size?: number; color?: string }) => <Icon name="trending-up" {...props} />,
   Home: (props: { size?: number; color?: string }) => <Icon name="home" {...props} />,
   MedalGold: (props: { size?: number; color?: string }) => <Icon name="emoji-events" {...props} library="material" />,
@@ -86,5 +88,7 @@ export const Icons = {
   School: (props: { size?: number; color?: string }) => <Icon name="school" {...props} library="material" />,
   ShowChart: (props: { size?: number; color?: string }) => <Icon name="show-chart" {...props} library="material" />,
   Pause: (props: { size?: number; color?: string }) => <Icon name="pause" {...props} library="material" />,
+  ArrowBack: (props: { size?: number; color?: string }) => <Icon name="arrow-back" {...props} library="material" />,
+  Menu: (props: { size?: number; color?: string }) => <Icon name="menu" {...props} library="material" />,
 };
 

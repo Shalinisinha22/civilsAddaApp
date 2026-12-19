@@ -13,8 +13,9 @@ import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { colors, typography, spacing, borderRadius } from '@theme/colors';
 import { api } from '@api/api';
-import { useCart } from '@contexts/CartContext';
+import { useAuth } from '@contexts/AuthContext';
 import { useToast } from '@contexts/ToastContext';
+import { buyPackageNow } from '@utils/purchase';
 import type { AppNavigationParamList } from '@navigation/types';
 import { Icons, Icon } from '@components/Icons';
 import BannerCarousel from '@components/BannerCarousel';
@@ -41,56 +42,56 @@ type Series = {
 
 const HomeScreen: React.FC = () => {
   const navigation = useNavigation<NavigationProp>();
-  const { addToCart } = useCart();
+  const { isAuthenticated, user } = useAuth();
   const { addToast } = useToast();
 
   const [packages, setPackages] = useState<PackageSummary[]>([]);
   const [seriesList, setSeriesList] = useState<Series[]>([]);
   const [loading, setLoading] = useState(true);
+  const [buyingPackageId, setBuyingPackageId] = useState<string | null>(null);
+
+  const load = async () => {
+    try {
+      setLoading(true);
+      const [pkgRes, seriesRes] = await Promise.allSettled([
+        api.packages.getAll(),
+        api.series.getAll(),
+      ]);
+      if (pkgRes.status === 'fulfilled' && pkgRes.value.success && pkgRes.value.data) {
+        const mapped: PackageSummary[] = (pkgRes.value.data as any[]).map((pkg) => ({
+          id: pkg.id || pkg._id,
+          name: pkg.name,
+          description: pkg.description || '',
+          totalTests: pkg.totalTests || 0,
+          price: pkg.price || 0,
+          image: pkg.image || null,
+          isPurchased: !!pkg.isPurchased,
+        }));
+        setPackages(mapped);
+      }
+      if (seriesRes.status === 'fulfilled' && seriesRes.value.success && seriesRes.value.data) {
+        setSeriesList(seriesRes.value.data as Series[]);
+      }
+    } finally {
+      setLoading(false);
+    }
+  };
 
   useEffect(() => {
-    const load = async () => {
-      try {
-        setLoading(true);
-        const [pkgRes, seriesRes] = await Promise.allSettled([
-          api.packages.getAll(),
-          api.series.getAll(),
-        ]);
-        if (pkgRes.status === 'fulfilled' && pkgRes.value.success && pkgRes.value.data) {
-          const mapped: PackageSummary[] = (pkgRes.value.data as any[]).map((pkg) => ({
-            id: pkg.id || pkg._id,
-            name: pkg.name,
-            description: pkg.description || '',
-            totalTests: pkg.totalTests || 0,
-            price: pkg.price || 0,
-            image: pkg.image || null,
-            isPurchased: !!pkg.isPurchased,
-          }));
-          setPackages(mapped);
-        }
-        if (seriesRes.status === 'fulfilled' && seriesRes.value.success && seriesRes.value.data) {
-          setSeriesList(seriesRes.value.data as Series[]);
-        }
-      } finally {
-        setLoading(false);
-      }
-    };
-
     load();
-  }, []);
+  }, [isAuthenticated]);
 
-  const handleAddToCart = (pkg: PackageSummary) => {
-    addToCart({
-      id: pkg.id,
-      title: pkg.name,
-      description: pkg.description,
-      price: pkg.price,
-      durationMinutes: 0,
-      totalQuestions: 0,
-      kind: 'package',
-      totalTests: pkg.totalTests,
+  const handleBuyPackage = (pkg: PackageSummary) => {
+    if (buyingPackageId) return;
+    buyPackageNow(pkg, {
+      isAuthenticated,
+      user,
+      navigation,
+      addToast,
+      onStart: () => setBuyingPackageId(pkg.id),
+      onSuccess: () => load(),
+      onFinally: () => setBuyingPackageId(null),
     });
-    addToast(`${pkg.name} added to cart!`, 'success');
   };
 
   const trending = packages.slice(0, 4);
@@ -171,7 +172,9 @@ const HomeScreen: React.FC = () => {
                 </View>
               </TouchableOpacity>
               <View style={styles.cardActions}>
-                <Text style={styles.cardPrice}>{pkg.price === 0 ? 'Free' : `₹${pkg.price}`}</Text>
+                <Text style={styles.cardPrice}>
+                  {pkg.price === 0 ? 'Free' : `₹${pkg.price} + 18% GST`}
+                </Text>
                 <View style={styles.cardActionsRight}>
                   <TouchableOpacity
                     style={styles.cardViewBtn}
@@ -188,10 +191,13 @@ const HomeScreen: React.FC = () => {
                     </TouchableOpacity>
                   ) : (
                     <TouchableOpacity
-                      style={styles.cardCartBtn}
-                      onPress={() => handleAddToCart(pkg)}
+                      style={[styles.cardCartBtn, buyingPackageId === pkg.id && { opacity: 0.6 }]}
+                      onPress={() => handleBuyPackage(pkg)}
+                      disabled={buyingPackageId === pkg.id}
                     >
-                      <Text style={styles.cardCartBtnText}>Add to Cart</Text>
+                      <Text style={styles.cardCartBtnText}>
+                        {buyingPackageId === pkg.id ? 'Processing...' : 'Buy Now'}
+                      </Text>
                     </TouchableOpacity>
                   )}
                 </View>

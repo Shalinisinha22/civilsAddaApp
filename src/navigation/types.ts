@@ -8,7 +8,7 @@ export type RootStackParamList = {
 export type TabParamList = {
   Home: undefined;
   Tests: { seriesId?: string; seriesName?: string } | undefined;
-  Cart: undefined;
+  MyPurchases: undefined;
   Attempts: undefined;
   Dashboard: undefined;
 };
@@ -29,6 +29,7 @@ export type StackParamList = {
 export type DrawerParamList = {
   HomeTabs: undefined;
   MyTests: undefined;
+  MyPurchases: undefined;
   Performance: undefined;
   Settings: undefined;
 };

@@ -89,9 +89,9 @@ const SettingsScreen: React.FC = () => {
   return (
     <ScrollView style={[styles.root, { backgroundColor: palette.background }]} contentContainerStyle={styles.content}>
       <View style={styles.header}>
-        <Text style={[styles.title, { color: palette.text }]}>{t('settings')}</Text>
+        <Text style={[styles.title, { color: palette.text }]}>Profile</Text>
         <Text style={[styles.subtitle, { color: palette.textSecondary }]}>
-          {t('settingsSubtitle') || 'Manage your account settings and preferences'}
+          Manage your profile details and preferences
         </Text>
       </View>
 
