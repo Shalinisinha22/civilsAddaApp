@@ -6,6 +6,7 @@ type BuyPackageInput = {
   id: string;
   name: string;
   price: number;
+  kind?: 'package' | 'test';
 };
 
 type BuyPackageOptions = {
@@ -13,6 +14,8 @@ type BuyPackageOptions = {
   user: { id?: string; name?: string; email?: string; phone?: string } | null;
   navigation: { navigate: (screen: any) => void };
   addToast: (message: string, type?: 'success' | 'error' | 'info') => void;
+  couponCode?: string;
+  finalAmountOverride?: number;
   onStart?: () => void;
   onSuccess?: () => void;
   onFinally?: () => void;
@@ -31,6 +34,8 @@ export async function buyPackageNow(
     user,
     navigation,
     addToast,
+    couponCode,
+    finalAmountOverride,
     onStart,
     onSuccess,
     onFinally,
@@ -44,30 +49,51 @@ export async function buyPackageNow(
 
   onStart?.();
   try {
+    const isTest = pkg.kind === 'test';
+    const packageIds = isTest ? [] : [pkg.id];
+    const testIds = isTest ? [pkg.id] : [];
     const subtotal = pkg.price || 0;
-    const tax = Number((subtotal * 0.18).toFixed(2));
-    const total = Number((subtotal + tax).toFixed(2));
+    const total =
+      typeof finalAmountOverride === 'number'
+        ? finalAmountOverride
+        : getTotalWithGst(subtotal);
     const totalInPaise = Math.round(total * 100);
-    const receipt = `rcpt_${Date.now()}_pkg_${pkg.id.slice(-6)}`;
+    const receipt = `rcpt_${Date.now()}_${isTest ? 'tst' : 'pkg'}_${pkg.id.slice(-6)}`;
 
-    if (subtotal === 0) {
-      const response = await api.purchases.createPaymentOrder([pkg.id], []);
+    if (subtotal === 0 || totalInPaise === 0) {
+      const response = await api.purchases.createPaymentOrder(packageIds, testIds, {
+        ...(couponCode ? { couponCode } : {}),
+      });
       if (!response.success) {
         throw new Error(response.message || 'Failed to complete checkout');
       }
-      addToast('Package unlocked successfully!', 'success');
+      addToast(
+        isTest ? 'Test unlocked successfully!' : 'Package unlocked successfully!',
+        'success'
+      );
       onSuccess?.();
       return;
     }
 
-    const response = await api.purchases.createPaymentOrder([pkg.id], [], {
+    const response = await api.purchases.createPaymentOrder(packageIds, testIds, {
       amount: totalInPaise,
       currency: 'INR',
       receipt,
+      ...(couponCode ? { couponCode } : {}),
     });
 
     if (!response.success || !response.data) {
       throw new Error(response.message || 'Failed to create payment order');
+    }
+
+    // Handle 100% discount coupon where backend completes purchase directly without Razorpay order_id
+    if (!response.data.order_id) {
+      addToast(
+        isTest ? 'Test unlocked successfully!' : 'Package unlocked successfully!',
+        'success'
+      );
+      onSuccess?.();
+      return;
     }
 
     const options = {
@@ -97,7 +123,10 @@ export async function buyPackageNow(
       throw new Error(verificationResponse.message || 'Payment verification failed');
     }
 
-    addToast('Payment successful! Package unlocked.', 'success');
+    addToast(
+      isTest ? 'Payment successful! Test unlocked.' : 'Payment successful! Package unlocked.',
+      'success'
+    );
     onSuccess?.();
   } catch (error: any) {
     if (

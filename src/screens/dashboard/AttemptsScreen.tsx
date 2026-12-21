@@ -10,6 +10,7 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAuth } from '@contexts/AuthContext';
+import { useTheme } from '@contexts/ThemeContext';
 import { api } from '@api/api';
 import { colors } from '@theme/colors';
 import { Icons } from '@components/Icons';
@@ -29,6 +30,7 @@ type AttemptSummary = {
 
 const AttemptsScreen: React.FC = () => {
   const { user } = useAuth();
+  const { palette, isDark } = useTheme();
   const navigation = useNavigation<NavigationProp>();
   const [attempts, setAttempts] = useState<AttemptSummary[]>([]);
   const [loading, setLoading] = useState(true);
@@ -78,37 +80,37 @@ const AttemptsScreen: React.FC = () => {
   };
 
   const getScoreColor = (score: number | null, total: number) => {
-    if (score === null) return colors.gray500;
+    if (score === null) return palette.textSecondary;
     const percentage = (score / total) * 100;
-    if (percentage >= 80) return colors.success;
-    if (percentage >= 60) return colors.primary;
-    if (percentage >= 40) return colors.warning;
-    return colors.danger;
+    if (percentage >= 80) return isDark ? '#4ADE80' : colors.successDark;
+    if (percentage >= 60) return isDark ? '#93C5FD' : colors.primary;
+    if (percentage >= 40) return isDark ? '#FCD34D' : colors.warningDark;
+    return isDark ? '#FCA5A5' : colors.danger;
   };
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={styles.content}>
+    <ScrollView style={[styles.root, { backgroundColor: palette.background }]} contentContainerStyle={styles.content}>
       <View style={styles.header}>
-        <Text style={styles.title}>My Test Attempts</Text>
-        <Text style={styles.subtitle}>
+        <Text style={[styles.title, { color: palette.text }]}>My Test Attempts</Text>
+        <Text style={[styles.subtitle, { color: palette.textSecondary }]}>
           View and manage all your test attempts and performance
         </Text>
       </View>
 
       {loading ? (
         <View style={styles.centerContent}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.loadingText}>Loading...</Text>
+          <ActivityIndicator size="large" color={palette.primary} />
+          <Text style={[styles.loadingText, { color: palette.textSecondary }]}>Loading...</Text>
         </View>
       ) : attempts.length === 0 ? (
-        <View style={styles.emptyCard}>
-          <Icons.Document size={48} color={colors.gray400} />
-          <Text style={styles.emptyTitle}>No attempts yet</Text>
-          <Text style={styles.emptyText}>
+        <View style={[styles.emptyCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
+          <Icons.Document size={48} color={palette.textSecondary} />
+          <Text style={[styles.emptyTitle, { color: palette.text }]}>No attempts yet</Text>
+          <Text style={[styles.emptyText, { color: palette.textSecondary }]}>
             Start taking tests to see your performance here
           </Text>
           <TouchableOpacity
-            style={styles.emptyButton}
+            style={[styles.emptyButton, { backgroundColor: palette.primary }]}
             onPress={() => navigation.navigate('Tests')}
           >
             <Text style={styles.emptyButtonText}>Start Your First Test</Text>
@@ -127,7 +129,7 @@ const AttemptsScreen: React.FC = () => {
             return (
               <TouchableOpacity
                 key={attempt.attemptId}
-                style={styles.attemptCard}
+                style={[styles.attemptCard, { backgroundColor: palette.card, borderColor: palette.border }]}
                 onPress={() =>
                   navigation.navigate('TestAttempt', {
                     testId: attempt.testId,
@@ -138,15 +140,15 @@ const AttemptsScreen: React.FC = () => {
               >
                 <View style={styles.attemptCardTop}>
                   <View style={styles.attemptCardInfo}>
-                    <Text style={styles.attemptCardTitle} numberOfLines={2}>
+                    <Text style={[styles.attemptCardTitle, { color: palette.text }]} numberOfLines={2}>
                       {attempt.testTitle}
                     </Text>
-                    <Text style={styles.attemptCardMeta}>
+                    <Text style={[styles.attemptCardMeta, { color: palette.textSecondary }]}>
                       {attempt.totalQuestions} questions
                     </Text>
                   </View>
                   {isCompleted ? (
-                    <View style={styles.scoreBadge}>
+                    <View style={[styles.scoreBadge, { backgroundColor: palette.primaryContainer }]}>
                       <Text
                         style={[
                           styles.scoreBadgeText,
@@ -157,16 +159,16 @@ const AttemptsScreen: React.FC = () => {
                       </Text>
                     </View>
                   ) : (
-                    <View style={styles.inProgressBadge}>
-                      <Text style={styles.inProgressBadgeText}>In Progress</Text>
+                    <View style={[styles.inProgressBadge, isDark && { backgroundColor: '#451A03' }]}>
+                      <Text style={[styles.inProgressBadgeText, isDark && { color: '#FCD34D' }]}>In Progress</Text>
                     </View>
                   )}
                 </View>
-                <View style={styles.attemptCardBottom}>
-                  <Text style={styles.attemptCardDate}>
+                <View style={[styles.attemptCardBottom, { borderTopColor: palette.border }]}>
+                  <Text style={[styles.attemptCardDate, { color: palette.textSecondary }]}>
                     {formatDate(attempt.startedAt)}
                   </Text>
-                  <Text style={styles.attemptCardAction}>
+                  <Text style={[styles.attemptCardAction, { color: palette.primary }]}>
                     {isCompleted ? 'Review →' : 'Continue →'}
                   </Text>
                 </View>
@@ -247,10 +249,15 @@ const styles = StyleSheet.create({
   },
   attemptCard: {
     backgroundColor: colors.white,
-    borderRadius: 12,
-    borderWidth: 1,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.gray200,
-    padding: 14,
+    padding: 16,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 10,
+    elevation: 2,
   },
   attemptCardTop: {
     flexDirection: 'row',

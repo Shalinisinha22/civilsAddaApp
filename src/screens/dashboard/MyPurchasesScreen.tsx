@@ -15,6 +15,7 @@ import { api } from '@api/api';
 import { resolveImageUrl } from '@config/env';
 import { useAuth } from '@contexts/AuthContext';
 import { useToast } from '@contexts/ToastContext';
+import { useTheme } from '@contexts/ThemeContext';
 import { Icons } from '@components/Icons';
 import HTMLDescription from '../../components/HTMLDescription';
 import { colors } from '@theme/colors';
@@ -53,6 +54,7 @@ const MyPurchasesScreen: React.FC = () => {
   const navigation = useNavigation<NavigationProp>();
   const { user, isAuthenticated } = useAuth();
   const { addToast } = useToast();
+  const { palette, isDark } = useTheme();
 
   const [activeTab, setActiveTab] = useState<ActiveTab>('packages');
   const [packages, setPackages] = useState<PurchasedPackage[]>([]);
@@ -151,7 +153,7 @@ const MyPurchasesScreen: React.FC = () => {
 
   const renderPackageItem = ({ item: pkg }: { item: PurchasedPackage }) => (
     <TouchableOpacity
-      style={styles.card}
+      style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
       activeOpacity={0.85}
       onPress={() => navigation.navigate('PackageDetail', { packageId: pkg.id, packageName: pkg.name })}
     >
@@ -159,31 +161,31 @@ const MyPurchasesScreen: React.FC = () => {
         {pkg.image ? (
           <Image source={{ uri: resolveImageUrl(pkg.image) }} style={styles.pkgImage} />
         ) : (
-          <View style={styles.pkgPlaceholder}>
-            <Text style={styles.pkgPlaceholderText}>📦</Text>
+          <View style={[styles.pkgPlaceholder, { backgroundColor: palette.primaryContainer }]}>
+            <Icons.Inventory size={28} color={palette.primary} />
           </View>
         )}
         <View style={styles.pkgBody}>
           <View style={styles.cardHeaderRow}>
-            <Text style={styles.cardTitle} numberOfLines={2}>
+            <Text style={[styles.cardTitle, { color: palette.text }]} numberOfLines={2}>
               {pkg.name}
             </Text>
-            <View style={styles.ownedBadge}>
-              <Icons.Check size={12} color={colors.success} />
-              <Text style={styles.ownedBadgeText}>
+            <View style={[styles.ownedBadge, isDark && { backgroundColor: '#052E16' }]}>
+              <Icons.Check size={12} color={palette.success} />
+              <Text style={[styles.ownedBadgeText, { color: palette.success }]}>
                 {pkg.isPurchased ? 'Owned' : `${pkg.purchasedTests}/${pkg.totalTests}`}
               </Text>
             </View>
           </View>
           {pkg.description ? (
-            <HTMLDescription html={pkg.description} style={styles.cardDesc} />
+            <HTMLDescription html={pkg.description} style={{ ...styles.cardDesc, color: palette.textSecondary }} />
           ) : null}
           <View style={styles.metaRow}>
-            <Text style={styles.metaText}>
+            <Text style={[styles.metaText, { color: palette.textSecondary }]}>
               {pkg.totalTests} test{pkg.totalTests !== 1 ? 's' : ''}
             </Text>
             <TouchableOpacity
-              style={styles.openBtn}
+              style={[styles.openBtn, { backgroundColor: palette.primary }]}
               onPress={() => navigation.navigate('PackageDetail', { packageId: pkg.id, packageName: pkg.name })}
             >
               <Text style={styles.openBtnText}>Open Package</Text>
@@ -196,42 +198,42 @@ const MyPurchasesScreen: React.FC = () => {
 
   const renderTestItem = ({ item: test }: { item: PurchasedTest }) => (
     <TouchableOpacity
-      style={styles.card}
+      style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}
       activeOpacity={0.85}
       onPress={() => navigation.navigate('TestDetail', { testId: test.id })}
     >
       <View style={styles.cardHeaderRow}>
-        <Text style={styles.cardTitle} numberOfLines={2}>
+        <Text style={[styles.cardTitle, { color: palette.text }]} numberOfLines={2}>
           {test.title}
         </Text>
         <TouchableOpacity
-          style={styles.openBtn}
+          style={[styles.openBtn, { backgroundColor: palette.primary }]}
           onPress={() => navigation.navigate('TestDetail', { testId: test.id })}
         >
           <Text style={styles.openBtnText}>Open</Text>
         </TouchableOpacity>
       </View>
       {test.categoryName ? (
-        <View style={styles.categoryBadge}>
-          <Text style={styles.categoryBadgeText}>{test.categoryName}</Text>
+        <View style={[styles.categoryBadge, { backgroundColor: palette.primaryContainer }]}>
+          <Text style={[styles.categoryBadgeText, { color: isDark ? '#93C5FD' : palette.primary }]}>{test.categoryName}</Text>
         </View>
       ) : null}
       {test.description ? (
-        <HTMLDescription html={test.description} style={styles.cardDesc} />
+        <HTMLDescription html={test.description} style={{ ...styles.cardDesc, color: palette.textSecondary }} />
       ) : null}
       <View style={styles.metaRow}>
         <View style={styles.metaGroup}>
           <View style={styles.metaItem}>
-            <Icons.Questions size={14} color={colors.gray600} />
-            <Text style={styles.metaText}>{test.totalQuestions || 0} Qs</Text>
+            <Icons.Questions size={14} color={palette.textSecondary} />
+            <Text style={[styles.metaText, { color: palette.textSecondary }]}>{test.totalQuestions || 0} Qs</Text>
           </View>
           <View style={styles.metaItem}>
-            <Icons.Clock size={14} color={colors.gray600} />
-            <Text style={styles.metaText}>{test.durationMinutes || 0} min</Text>
+            <Icons.Clock size={14} color={palette.textSecondary} />
+            <Text style={[styles.metaText, { color: palette.textSecondary }]}>{test.durationMinutes || 0} min</Text>
           </View>
         </View>
         {test.purchasedAt ? (
-          <Text style={styles.dateText}>
+          <Text style={[styles.dateText, { color: palette.textSecondary }]}>
             {new Date(test.purchasedAt).toLocaleDateString()}
           </Text>
         ) : null}
@@ -289,27 +291,27 @@ const MyPurchasesScreen: React.FC = () => {
   }
 
   return (
-    <View style={styles.root}>
-      <View style={styles.header}>
-        <Text style={styles.title}>My Purchases</Text>
-        <Text style={styles.subtitle}>
+    <View style={[styles.root, { backgroundColor: palette.background }]}>
+      <View style={[styles.header, { backgroundColor: palette.surface, borderBottomColor: palette.border }]}>
+        <Text style={[styles.title, { color: palette.text }]}>My Purchases</Text>
+        <Text style={[styles.subtitle, { color: palette.textSecondary }]}>
           Access your purchased packages and tests
         </Text>
 
-        <View style={styles.segmentRow}>
+        <View style={[styles.segmentRow, { backgroundColor: isDark ? palette.background : colors.gray100 }]}>
           <TouchableOpacity
-            style={[styles.segmentBtn, activeTab === 'packages' && styles.segmentBtnActive]}
+            style={[styles.segmentBtn, activeTab === 'packages' && [styles.segmentBtnActive, { backgroundColor: palette.primary }]]}
             onPress={() => handleTabChange('packages')}
           >
-            <Text style={[styles.segmentText, activeTab === 'packages' && styles.segmentTextActive]}>
+            <Text style={[styles.segmentText, { color: palette.textSecondary }, activeTab === 'packages' && styles.segmentTextActive]}>
               Packages ({packages.length})
             </Text>
           </TouchableOpacity>
           <TouchableOpacity
-            style={[styles.segmentBtn, activeTab === 'tests' && styles.segmentBtnActive]}
+            style={[styles.segmentBtn, activeTab === 'tests' && [styles.segmentBtnActive, { backgroundColor: palette.primary }]]}
             onPress={() => handleTabChange('tests')}
           >
-            <Text style={[styles.segmentText, activeTab === 'tests' && styles.segmentTextActive]}>
+            <Text style={[styles.segmentText, { color: palette.textSecondary }, activeTab === 'tests' && styles.segmentTextActive]}>
               Tests ({tests.length})
             </Text>
           </TouchableOpacity>
@@ -317,9 +319,9 @@ const MyPurchasesScreen: React.FC = () => {
       </View>
 
       {loading ? (
-        <View style={styles.centerContainer}>
-          <ActivityIndicator size="large" color={colors.primary} />
-          <Text style={styles.loadingText}>Loading your purchases...</Text>
+        <View style={[styles.centerContainer, { backgroundColor: palette.background }]}>
+          <ActivityIndicator size="large" color={palette.primary} />
+          <Text style={[styles.loadingText, { color: palette.textSecondary }]}>Loading your purchases...</Text>
         </View>
       ) : activeTab === 'packages' ? (
         <FlatList
@@ -328,18 +330,18 @@ const MyPurchasesScreen: React.FC = () => {
           renderItem={renderPackageItem}
           contentContainerStyle={styles.listContent}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={() => loadPurchases(true)} />
+            <RefreshControl refreshing={refreshing} onRefresh={() => loadPurchases(true)} tintColor={palette.primary} />
           }
           ListFooterComponent={renderPagination}
           ListEmptyComponent={
-            <View style={styles.emptyCard}>
-              <Icons.Inventory size={48} color={colors.gray400} />
-              <Text style={styles.emptyTitle}>No purchased packages yet</Text>
-              <Text style={styles.emptyText}>
+            <View style={[styles.emptyCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
+              <Icons.Inventory size={48} color={palette.textSecondary} />
+              <Text style={[styles.emptyTitle, { color: palette.text }]}>No purchased packages yet</Text>
+              <Text style={[styles.emptyText, { color: palette.textSecondary }]}>
                 Explore our curated test packages to start your preparation.
               </Text>
               <TouchableOpacity
-                style={styles.primaryBtn}
+                style={[styles.primaryBtn, { backgroundColor: palette.primary }]}
                 onPress={() => navigation.navigate('Tests')}
               >
                 <Text style={styles.primaryBtnText}>Browse Packages</Text>
@@ -354,18 +356,18 @@ const MyPurchasesScreen: React.FC = () => {
           renderItem={renderTestItem}
           contentContainerStyle={styles.listContent}
           refreshControl={
-            <RefreshControl refreshing={refreshing} onRefresh={() => loadPurchases(true)} />
+            <RefreshControl refreshing={refreshing} onRefresh={() => loadPurchases(true)} tintColor={palette.primary} />
           }
           ListFooterComponent={renderPagination}
           ListEmptyComponent={
-            <View style={styles.emptyCard}>
-              <Icons.Book size={48} color={colors.gray400} />
-              <Text style={styles.emptyTitle}>No purchased tests yet</Text>
-              <Text style={styles.emptyText}>
+            <View style={[styles.emptyCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
+              <Icons.Book size={48} color={palette.textSecondary} />
+              <Text style={[styles.emptyTitle, { color: palette.text }]}>No purchased tests yet</Text>
+              <Text style={[styles.emptyText, { color: palette.textSecondary }]}>
                 Purchase a test or package to see your tests here.
               </Text>
               <TouchableOpacity
-                style={styles.primaryBtn}
+                style={[styles.primaryBtn, { backgroundColor: palette.primary }]}
                 onPress={() => navigation.navigate('Tests')}
               >
                 <Text style={styles.primaryBtnText}>Browse Tests</Text>
@@ -429,7 +431,7 @@ const styles = StyleSheet.create({
     color: colors.gray600,
   },
   segmentTextActive: {
-    color: colors.primary,
+    color: colors.white,
   },
   listContent: {
     padding: 16,

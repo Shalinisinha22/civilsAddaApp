@@ -179,11 +179,11 @@ export const api = {
   purchases: {
     createPaymentOrder: (
       packageIds: string[] = [],
-      testIdsOrPaymentDetails?: string[] | { amount?: number; currency?: string; receipt?: string },
-      optionalPaymentDetails?: { amount?: number; currency?: string; receipt?: string }
+      testIdsOrPaymentDetails?: string[] | { amount?: number; currency?: string; receipt?: string; couponCode?: string },
+      optionalPaymentDetails?: { amount?: number; currency?: string; receipt?: string; couponCode?: string }
     ) => {
       let testIds: string[] = [];
-      let paymentDetails: { amount?: number; currency?: string; receipt?: string } | undefined;
+      let paymentDetails: { amount?: number; currency?: string; receipt?: string; couponCode?: string } | undefined;
 
       if (Array.isArray(testIdsOrPaymentDetails)) {
         testIds = testIdsOrPaymentDetails;
@@ -206,6 +206,7 @@ export const api = {
           ...(paymentDetails?.amount !== undefined && { amount: paymentDetails.amount }),
           ...(paymentDetails?.currency && { currency: paymentDetails.currency }),
           ...(paymentDetails?.receipt && { receipt: paymentDetails.receipt }),
+          ...(paymentDetails?.couponCode && { couponCode: paymentDetails.couponCode }),
         }),
       });
     },
@@ -371,6 +372,48 @@ export const api = {
       apiRequest<{ message: string }>('/notifications/device-token', {
         method: 'DELETE',
         body: JSON.stringify({ token }),
+      }),
+  },
+  coupons: {
+    getActive: () =>
+      apiRequest<Array<{
+        id: string;
+        code: string;
+        title: string;
+        description: string;
+        discountType: 'percentage' | 'fixed';
+        discountValue: number;
+        maxDiscountAmount: number | null;
+        minOrderAmount: number;
+        validFrom: string;
+        validUntil: string;
+        applicableTo: 'all' | 'packages' | 'tests';
+        applicablePackageIds: Array<{ _id?: string; id?: string; name?: string } | string>;
+        applicableTestIds: Array<{ _id?: string; id?: string; title?: string } | string>;
+        firstOrderOnly?: boolean;
+      }>>('/coupons/active'),
+    validate: (payload: {
+      code: string;
+      packageIds?: string[];
+      testIds?: string[];
+      amount?: number;
+    }) =>
+      apiRequest<{
+        coupon: {
+          id: string;
+          code: string;
+          title: string;
+          discountType: 'percentage' | 'fixed';
+          discountValue: number;
+        };
+        discountAmount: number;
+        originalSubtotal: number;
+        discountedSubtotal: number;
+        gstAmount: number;
+        finalAmount: number;
+      }>('/coupons/validate', {
+        method: 'POST',
+        body: JSON.stringify(payload),
       }),
   },
 };

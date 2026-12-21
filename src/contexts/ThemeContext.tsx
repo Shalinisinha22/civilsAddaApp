@@ -18,30 +18,30 @@ export interface ThemePalette {
 }
 
 const lightPalette: ThemePalette = {
-  background: '#FAFAFA',
+  background: '#F8FAFC',
   surface: '#FFFFFF',
   card: '#FFFFFF',
-  text: '#212121',
-  textSecondary: '#757575',
-  border: '#E0E0E0',
-  primary: '#2196F3',
-  primaryContainer: '#E3F2FD',
-  danger: '#F44336',
-  success: '#4CAF50',
-  inputBg: '#FFFFFF',
+  text: '#0F172A',
+  textSecondary: '#64748B',
+  border: '#E2E8F0',
+  primary: '#2563EB',
+  primaryContainer: '#EFF6FF',
+  danger: '#EF4444',
+  success: '#10B981',
+  inputBg: '#F8FAFC',
 };
 
 const darkPalette: ThemePalette = {
-  background: '#0F172A',
-  surface: '#1E293B',
+  background: '#0B1120',
+  surface: '#111827',
   card: '#1E293B',
-  text: '#F1F5F9',
+  text: '#F8FAFC',
   textSecondary: '#94A3B8',
   border: '#334155',
-  primary: '#60A5FA',
-  primaryContainer: '#1E3A5F',
+  primary: '#3B82F6',
+  primaryContainer: '#1E3A8A',
   danger: '#F87171',
-  success: '#4ADE80',
+  success: '#34D399',
   inputBg: '#0F172A',
 };
 

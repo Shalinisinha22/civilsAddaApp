@@ -1,62 +1,62 @@
-// Material Design 3 inspired color palette
+// Modern minimal design system palette (Slate + Royal Blue)
 export const colors = {
-  // Primary colors (Material Blue)
-  primary: '#2196F3',
-  primaryDark: '#1976D2',
-  primaryLight: '#64B5F6',
-  primaryContainer: '#E3F2FD',
+  // Primary colors (Refined Royal Blue)
+  primary: '#2563EB',
+  primaryDark: '#1D4ED8',
+  primaryLight: '#60A5FA',
+  primaryContainer: '#EFF6FF',
   onPrimary: '#FFFFFF',
-  onPrimaryContainer: '#0D47A1',
-  
+  onPrimaryContainer: '#1E3A8A',
+
   // Secondary colors
-  secondary: '#9C27B0',
-  secondaryDark: '#7B1FA2',
-  secondaryLight: '#BA68C8',
-  
-  // Semantic colors
-  success: '#4CAF50',
-  successLight: '#81C784',
-  successDark: '#388E3C',
-  warning: '#FF9800',
-  warningLight: '#FFB74D',
-  warningDark: '#F57C00',
-  danger: '#F44336',
-  dangerLight: '#E57373',
-  dangerDark: '#D32F2F',
-  info: '#00BCD4',
-  
-  // Surface colors (Material Design)
+  secondary: '#6366F1',
+  secondaryDark: '#4F46E5',
+  secondaryLight: '#818CF8',
+
+  // Semantic colors (Tailwind/Modern refined)
+  success: '#10B981',
+  successLight: '#34D399',
+  successDark: '#059669',
+  warning: '#F59E0B',
+  warningLight: '#FBBF24',
+  warningDark: '#D97706',
+  danger: '#EF4444',
+  dangerLight: '#F87171',
+  dangerDark: '#DC2626',
+  info: '#0EA5E9',
+
+  // Surface colors
   surface: '#FFFFFF',
-  surfaceVariant: '#F5F5F5',
-  surfaceDim: '#E0E0E0',
-  surfaceBright: '#FAFAFA',
-  onSurface: '#212121',
-  onSurfaceVariant: '#757575',
-  
+  surfaceVariant: '#F1F5F9',
+  surfaceDim: '#E2E8F0',
+  surfaceBright: '#F8FAFC',
+  onSurface: '#0F172A',
+  onSurfaceVariant: '#64748B',
+
   // Background colors
-  background: '#FAFAFA',
-  backgroundDark: '#F5F5F5',
-  onBackground: '#212121',
-  
-  // Gray scale (Material Design)
-  gray50: '#FAFAFA',
-  gray100: '#F5F5F5',
-  gray200: '#EEEEEE',
-  gray300: '#E0E0E0',
-  gray400: '#BDBDBD',
-  gray500: '#9E9E9E',
-  gray600: '#757575',
-  gray700: '#616161',
-  gray800: '#424242',
-  gray900: '#212121',
-  
+  background: '#F8FAFC',
+  backgroundDark: '#F1F5F9',
+  onBackground: '#0F172A',
+
+  // Slate neutral scale
+  gray50: '#F8FAFC',
+  gray100: '#F1F5F9',
+  gray200: '#E2E8F0',
+  gray300: '#CBD5E1',
+  gray400: '#94A3B8',
+  gray500: '#64748B',
+  gray600: '#475569',
+  gray700: '#334155',
+  gray800: '#1E293B',
+  gray900: '#0F172A',
+
   // Standard
   white: '#FFFFFF',
   black: '#000000',
-  
+
   // Divider
-  divider: 'rgba(0, 0, 0, 0.12)',
-  dividerLight: 'rgba(0, 0, 0, 0.08)',
+  divider: 'rgba(15, 23, 42, 0.08)',
+  dividerLight: 'rgba(15, 23, 42, 0.05)',
 };
 
 // Material Design elevation shadows

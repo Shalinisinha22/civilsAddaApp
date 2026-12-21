@@ -11,8 +11,10 @@ import type { AppNavigationParamList } from '@navigation/types';
 import type { PackageCategorySummary, TestSummary } from '@types/models';
 import { useAuth } from '@contexts/AuthContext';
 import { useToast } from '@contexts/ToastContext';
+import { useTheme } from '@contexts/ThemeContext';
 import { buyPackageNow, getTotalWithGst } from '@utils/purchase';
 import { Icons, CategoryIcon } from '@components/Icons';
+import CouponCheckoutModal, { CheckoutItem } from '@components/CouponCheckoutModal';
 import { resolveImageUrl } from '@config/env';
 
 type NavProp = NativeStackNavigationProp<AppNavigationParamList, 'PackageDetail'>;
@@ -34,12 +36,14 @@ const PackageDetailScreen: React.FC = () => {
   const route = useRoute<RoutePropType>();
   const { isAuthenticated, user } = useAuth();
   const { addToast } = useToast();
+  const { palette } = useTheme();
 
   const { packageId } = route.params;
   const [pkg, setPkg] = useState<PackageCategorySummary | null>(null);
   const [loading, setLoading] = useState(true);
   const [expandedCats, setExpandedCats] = useState<Set<string>>(new Set());
   const [buying, setBuying] = useState(false);
+  const [checkoutItem, setCheckoutItem] = useState<CheckoutItem | null>(null);
 
   useEffect(() => {
     loadPackage();
@@ -75,69 +79,78 @@ const PackageDetailScreen: React.FC = () => {
 
   const handleBuyPackage = () => {
     if (!pkg || buying) return;
-    buyPackageNow(
-      { id: packageId, name: pkg.name, price: pkg.price || 0 },
-      {
-        isAuthenticated,
-        user,
-        navigation,
-        addToast,
-        onStart: () => setBuying(true),
-        onSuccess: () => loadPackage(),
-        onFinally: () => setBuying(false),
-      }
-    );
+    if (!isAuthenticated || !user?.id) {
+      addToast('Please login to purchase this package', 'error');
+      navigation.navigate('Login');
+      return;
+    }
+    if ((pkg.price || 0) === 0) {
+      buyPackageNow(
+        { id: packageId, name: pkg.name, price: pkg.price || 0 },
+        {
+          isAuthenticated,
+          user,
+          navigation,
+          addToast,
+          onStart: () => setBuying(true),
+          onSuccess: () => loadPackage(),
+          onFinally: () => setBuying(false),
+        }
+      );
+      return;
+    }
+    setCheckoutItem({ id: packageId, name: pkg.name, price: pkg.price || 0, kind: 'package' });
   };
 
   if (loading) {
     return (
-      <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color={colors.primary} />
-        <Text style={styles.loadingLabel}>Loading package...</Text>
+      <View style={[styles.centerContainer, { backgroundColor: palette.background }]}>
+        <ActivityIndicator size="large" color={palette.primary} />
+        <Text style={[styles.loadingLabel, { color: palette.textSecondary }]}>Loading package...</Text>
       </View>
     );
   }
 
   if (!pkg) {
     return (
-      <View style={styles.centerContainer}>
-        <Text style={styles.errorLabel}>Package not found</Text>
-        <TouchableOpacity style={styles.retryButton} onPress={loadPackage}>
-          <Text style={styles.retryButtonText}>Retry</Text>
+      <View style={[styles.centerContainer, { backgroundColor: palette.background }]}>
+        <Text style={[styles.errorLabel, { color: palette.danger }]}>Package not found</Text>
+        <TouchableOpacity style={[styles.retryButton, { backgroundColor: palette.card }]} onPress={loadPackage}>
+          <Text style={[styles.retryButtonText, { color: palette.text }]}>Retry</Text>
         </TouchableOpacity>
       </View>
     );
   }
 
   return (
-    <ScrollView style={styles.root}>
-      <View style={styles.header}>
+    <ScrollView style={[styles.root, { backgroundColor: palette.background }]}>
+      <View style={[styles.header, { backgroundColor: palette.surface, borderBottomColor: palette.border }]}>
         <TouchableOpacity style={styles.backBtn} onPress={() => { if (navigation.canGoBack()) { navigation.goBack(); } else { navigation.navigate('Tests'); } }}>
-          <Text style={styles.backBtnText}>{'←'}</Text>
+          <Icons.ArrowBack size={22} color={palette.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle}>{pkg.name}</Text>
+        <Text style={[styles.headerTitle, { color: palette.text }]}>{pkg.name}</Text>
       </View>
 
       {pkg.image ? (
-        <Image source={{ uri: resolveImageUrl(pkg.image) }} style={styles.packageImage} />
+        <Image source={{ uri: resolveImageUrl(pkg.image) }} style={[styles.packageImage, { backgroundColor: palette.surface }]} />
       ) : null}
 
-      <View style={styles.packageInfo}>
-        <Text style={styles.packageName}>{pkg.name}</Text>
-        {pkg.description ? <HTMLDescription html={pkg.description} style={styles.packageDesc} /> : null}
+      <View style={[styles.packageInfo, { backgroundColor: palette.card }]}>
+        <Text style={[styles.packageName, { color: palette.text }]}>{pkg.name}</Text>
+        {pkg.description ? <HTMLDescription html={pkg.description} style={{ ...styles.packageDesc, color: palette.textSecondary }} /> : null}
         <View style={styles.packageMeta}>
-          <Text style={styles.packageMetaText}>
+          <Text style={[styles.packageMetaText, { color: palette.textSecondary }]}>
             {pkg.totalTests} test{pkg.totalTests !== 1 ? 's' : ''}
           </Text>
-          <Text style={styles.packageMetaDot}>•</Text>
-          <Text style={styles.packageMetaText}>
+          <Text style={[styles.packageMetaDot, { color: palette.border }]}>•</Text>
+          <Text style={[styles.packageMetaText, { color: palette.textSecondary }]}>
             {(pkg.categories || []).length} categor{(pkg.categories || []).length !== 1 ? 'ies' : 'y'}
           </Text>
         </View>
         <View style={styles.priceRow}>
-          <Text style={styles.priceValue}>₹{pkg.price}</Text>
+          <Text style={[styles.priceValue, { color: palette.primary }]}>₹{pkg.price}</Text>
           {pkg.price > 0 ? (
-            <Text style={styles.priceLabel}>
+            <Text style={[styles.priceLabel, { color: palette.textSecondary }]}>
               {' '}+ 18% GST (Total ₹{getTotalWithGst(pkg.price)})
             </Text>
           ) : null}
@@ -145,7 +158,7 @@ const PackageDetailScreen: React.FC = () => {
 
         {pkg.price > 0 && !pkg.isPurchased ? (
           <TouchableOpacity
-            style={[styles.addToCartBtn, buying && { opacity: 0.6 }]}
+            style={[styles.addToCartBtn, { backgroundColor: palette.primary }, buying && { opacity: 0.6 }]}
             onPress={handleBuyPackage}
             disabled={buying}
           >
@@ -166,7 +179,7 @@ const PackageDetailScreen: React.FC = () => {
           const isExpanded = expandedCats.has(cat.id);
           const catColor = categoryColors[cat.id] || colors.gray500;
           return (
-            <View key={cat.id} style={styles.categoryCard}>
+            <View key={cat.id} style={[styles.categoryCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
               <TouchableOpacity
                 style={styles.categoryHeader}
                 onPress={() => toggleCategory(cat.id)}
@@ -176,22 +189,22 @@ const PackageDetailScreen: React.FC = () => {
                   <CategoryIcon category={cat.id} size={20} color={catColor} />
                 </View>
                 <View style={styles.catInfo}>
-                  <Text style={styles.catName}>{cat.name}</Text>
-                  <Text style={styles.catCount}>{cat.tests.length} test{cat.tests.length !== 1 ? 's' : ''}</Text>
+                  <Text style={[styles.catName, { color: palette.text }]}>{cat.name}</Text>
+                  <Text style={[styles.catCount, { color: palette.textSecondary }]}>{cat.tests.length} test{cat.tests.length !== 1 ? 's' : ''}</Text>
                 </View>
-                <Text style={styles.expandIcon}>{isExpanded ? '▼' : '▶'}</Text>
+                <Text style={[styles.expandIcon, { color: palette.textSecondary }]}>{isExpanded ? '▼' : '▶'}</Text>
               </TouchableOpacity>
 
               {isExpanded && (
-                <View style={styles.testList}>
+                <View style={[styles.testList, { borderTopColor: palette.border }]}>
                   {cat.tests.map((test) => (
-                    <View key={test.id} style={styles.testItem}>
+                    <View key={test.id} style={[styles.testItem, { borderBottomColor: palette.border }]}>
                       <View style={styles.testInfo}>
                         <View style={styles.testTitleRow}>
-                          <Text style={styles.testTitle}>{test.title}</Text>
+                          <Text style={[styles.testTitle, { color: palette.text }]}>{test.title}</Text>
 
                         </View>
-                        <Text style={styles.testMeta}>
+                        <Text style={[styles.testMeta, { color: palette.textSecondary }]}>
                           {test.durationMinutes ? `${test.durationMinutes} min` : ''}
                           {test.totalQuestions ? ` • ${test.totalQuestions} Q` : ''}
                         </Text>
@@ -205,10 +218,10 @@ const PackageDetailScreen: React.FC = () => {
           </TouchableOpacity>
         ) : (
           <TouchableOpacity
-            style={styles.viewDetailsBtn}
+            style={[styles.viewDetailsBtn, { borderColor: palette.border }]}
             onPress={() => navigation.navigate('TestDetail', { testId: test.id })}
           >
-            <Text style={styles.viewDetailsBtnText}>View</Text>
+            <Text style={[styles.viewDetailsBtnText, { color: palette.textSecondary }]}>View</Text>
           </TouchableOpacity>
         )}
                     </View>
@@ -219,6 +232,14 @@ const PackageDetailScreen: React.FC = () => {
           );
         })}
       </View>
+
+      <CouponCheckoutModal
+        visible={Boolean(checkoutItem)}
+        item={checkoutItem}
+        navigation={navigation}
+        onClose={() => setCheckoutItem(null)}
+        onSuccess={() => loadPackage()}
+      />
     </ScrollView>
   );
 };

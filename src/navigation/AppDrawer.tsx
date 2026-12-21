@@ -8,6 +8,7 @@ import PerformanceScreen from '@screens/dashboard/PerformanceScreen';
 import SettingsScreen from '@screens/settings/SettingsScreen';
 import { useNavigation, DrawerActions } from '@react-navigation/native';
 import { useAuth } from '@contexts/AuthContext';
+import { useTheme } from '@contexts/ThemeContext';
 import { colors } from '@theme/colors';
 import { Icons } from '@components/Icons';
 import { useTranslation } from 'react-i18next';
@@ -25,6 +26,7 @@ const menuItems = [
 
 const CustomDrawerContent = (props: any) => {
   const { user, logout } = useAuth();
+  const { palette, isDark } = useTheme();
   const navigation = useNavigation<any>();
   const { t } = useTranslation();
 
@@ -41,24 +43,24 @@ const CustomDrawerContent = (props: any) => {
     : '?';
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
+    <View style={[styles.container, { backgroundColor: palette.surface }]}>
+      <View style={[styles.header, { backgroundColor: palette.surface, borderBottomColor: palette.border }]}>
         <View style={styles.headerBg} />
         <View style={styles.headerContent}>
           <View style={styles.headerTop}>
             <Image source={require('../assets/logo.jpg')} style={styles.logoImage} />
-            <Text style={styles.appName}>{t('appName')}</Text>
-            <TouchableOpacity onPress={() => navigation.dispatch(DrawerActions.closeDrawer())} style={styles.closeBtn}>
-              <Icons.Close size={18} color={colors.gray500} />
+            <Text style={[styles.appName, { color: palette.text }]}>{t('appName')}</Text>
+            <TouchableOpacity onPress={() => navigation.dispatch(DrawerActions.closeDrawer())} style={[styles.closeBtn, { backgroundColor: isDark ? palette.card : colors.gray100 }]}>
+              <Icons.Close size={18} color={palette.textSecondary} />
             </TouchableOpacity>
           </View>
           <View style={styles.userSection}>
-            <View style={styles.avatar}>
+            <View style={[styles.avatar, { backgroundColor: palette.primary }]}>
               <Text style={styles.avatarText}>{initials}</Text>
             </View>
             <View style={styles.userInfo}>
-              <Text style={styles.userName} numberOfLines={1}>{user?.name || 'User'}</Text>
-              <Text style={styles.userEmail} numberOfLines={1}>{user?.email || ''}</Text>
+              <Text style={[styles.userName, { color: palette.text }]} numberOfLines={1}>{user?.name || 'User'}</Text>
+              <Text style={[styles.userEmail, { color: palette.textSecondary }]} numberOfLines={1}>{user?.email || ''}</Text>
             </View>
           </View>
         </View>
@@ -82,43 +84,44 @@ const CustomDrawerContent = (props: any) => {
                 }}
                 style={[
                   styles.menuItem,
-                  isFocused && styles.menuItemActive,
+                  isFocused && [styles.menuItemActive, { backgroundColor: palette.primaryContainer }],
                 ]}
               >
-                <View style={[styles.menuIconWrap, isFocused && styles.menuIconWrapActive]}>
-                  <IconComp size={22} color={isFocused ? colors.white : colors.gray600} />
+                <View style={[styles.menuIconWrap, { backgroundColor: isDark ? palette.background : colors.gray100 }, isFocused && { backgroundColor: palette.primary }]}>
+                  <IconComp size={22} color={isFocused ? colors.white : palette.textSecondary} />
                 </View>
-                <Text style={[styles.menuLabel, isFocused && styles.menuLabelActive]}>
+                <Text style={[styles.menuLabel, { color: palette.text }, isFocused && { color: isDark ? '#93C5FD' : palette.primary, fontWeight: '700' }]}>
                   {item.label}
                 </Text>
-                {isFocused && <View style={styles.activeDot} />}
+                {isFocused && <View style={[styles.activeDot, { backgroundColor: palette.primary }]} />}
               </TouchableOpacity>
             );
           })}
         </View>
       </DrawerContentScrollView>
 
-      <View style={styles.footer}>
-        <TouchableOpacity style={styles.logoutButton} onPress={handleLogout} activeOpacity={0.7}>
+      <View style={[styles.footer, { borderTopColor: palette.border }]}>
+        <TouchableOpacity style={[styles.logoutButton, { backgroundColor: isDark ? palette.card : '#FEF2F2', borderColor: palette.danger }]} onPress={handleLogout} activeOpacity={0.7}>
           <View style={styles.logoutIconWrap}>
-            <Icons.Logout size={20} color={colors.danger} />
+            <Icons.Logout size={20} color={palette.danger} />
           </View>
-          <Text style={styles.logoutText}>{t('logout')}</Text>
+          <Text style={[styles.logoutText, { color: palette.danger }]}>{t('logout')}</Text>
         </TouchableOpacity>
-        <Text style={styles.versionText}>v1.0.0</Text>
+        <Text style={[styles.versionText, { color: palette.textSecondary }]}>v1.0.0</Text>
       </View>
     </View>
   );
 };
 
 const AppDrawer: React.FC = () => {
+  const { palette } = useTheme();
   return (
     <Drawer.Navigator backBehavior="history"
       drawerContent={(props) => <CustomDrawerContent {...props} />}
       screenOptions={{
         headerShown: false,
         drawerStyle: {
-          backgroundColor: colors.white,
+          backgroundColor: palette.surface,
           width: 300,
         },
         drawerType: 'front',

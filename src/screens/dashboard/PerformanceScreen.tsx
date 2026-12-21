@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { View, Text, StyleSheet, ScrollView, ActivityIndicator } from 'react-native';
 import { api } from '@api/api';
+import { useTheme } from '@contexts/ThemeContext';
 import { colors } from '@theme/colors';
 import { Icons } from '@components/Icons';
 
@@ -15,6 +16,7 @@ type AttemptSummary = {
 };
 
 const PerformanceScreen: React.FC = () => {
+  const { palette, isDark } = useTheme();
   const [attempts, setAttempts] = useState<AttemptSummary[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -73,25 +75,25 @@ const PerformanceScreen: React.FC = () => {
   });
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={styles.content}>
-      <Text style={styles.heading}>Performance Analytics</Text>
-      <Text style={styles.subheading}>
+    <ScrollView style={[styles.root, { backgroundColor: palette.background }]} contentContainerStyle={styles.content}>
+      <Text style={[styles.heading, { color: palette.text }]}>Performance Analytics</Text>
+      <Text style={[styles.subheading, { color: palette.textSecondary }]}>
         Track your progress and identify areas to improve.
       </Text>
 
       {loading && (
         <View style={styles.center}>
-          <ActivityIndicator color={colors.primary} />
+          <ActivityIndicator color={palette.primary} />
         </View>
       )}
 
-      {error && <Text style={styles.error}>{error}</Text>}
+      {error && <Text style={[styles.error, { color: palette.danger }]}>{error}</Text>}
 
       {!loading && completed.length === 0 && !error && (
-        <View style={styles.emptyCard}>
-          <Icons.ShowChart size={48} color={colors.gray400} />
-          <Text style={styles.emptyTitle}>No performance data yet</Text>
-          <Text style={styles.emptyText}>
+        <View style={[styles.emptyCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
+          <Icons.ShowChart size={48} color={palette.textSecondary} />
+          <Text style={[styles.emptyTitle, { color: palette.text }]}>No performance data yet</Text>
+          <Text style={[styles.emptyText, { color: palette.textSecondary }]}>
             Complete at least one test to see analytics.
           </Text>
         </View>
@@ -100,39 +102,55 @@ const PerformanceScreen: React.FC = () => {
       {!loading && completed.length > 0 && (
         <>
           <View style={styles.overallRow}>
-            <View style={[styles.statCard, { borderColor: '#bfdbfe', backgroundColor: '#eff6ff' }]}>
-              <Text style={styles.statLabel}>Overall Average</Text>
-              <Text style={[styles.statValue, { color: colors.primary }]}>
+            <View
+              style={[
+                styles.statCard,
+                {
+                  borderColor: isDark ? '#1E3A8A' : '#BFDBFE',
+                  backgroundColor: isDark ? '#172554' : '#EFF6FF',
+                },
+              ]}
+            >
+              <Text style={[styles.statLabel, { color: palette.textSecondary }]}>Overall Average</Text>
+              <Text style={[styles.statValue, { color: palette.primary }]}>
                 {averageScore.toFixed(2)}%
               </Text>
-              <Text style={styles.statHint}>{completed.length} completed tests</Text>
+              <Text style={[styles.statHint, { color: palette.textSecondary }]}>{completed.length} completed tests</Text>
             </View>
-            <View style={[styles.statCard, { borderColor: '#bbf7d0', backgroundColor: '#f0fdf4' }]}>
-              <Text style={styles.statLabel}>Best Score</Text>
-              <Text style={[styles.statValue, { color: colors.success }]}>
+            <View
+              style={[
+                styles.statCard,
+                {
+                  borderColor: isDark ? '#065F46' : '#BBF7D0',
+                  backgroundColor: isDark ? '#052E16' : '#F0FDF4',
+                },
+              ]}
+            >
+              <Text style={[styles.statLabel, { color: palette.textSecondary }]}>Best Score</Text>
+              <Text style={[styles.statValue, { color: palette.success }]}>
                 {bestScore.toFixed(2)}%
               </Text>
-              <Text style={styles.statHint}>Your top performance</Text>
+              <Text style={[styles.statHint, { color: palette.textSecondary }]}>Your top performance</Text>
             </View>
           </View>
 
-          <View style={styles.statCardFull}>
-            <Text style={styles.sectionTitle}>Performance by Test</Text>
+          <View style={[styles.statCardFull, { backgroundColor: palette.card, borderColor: palette.border }]}>
+            <Text style={[styles.sectionTitle, { color: palette.text }]}>Performance by Test</Text>
             {Object.keys(byTest).map(id => {
               const perf = byTest[id];
               return (
-                <View key={id} style={styles.testRow}>
+                <View key={id} style={[styles.testRow, { borderTopColor: palette.border }]}>
                   <View style={{ flex: 1 }}>
-                    <Text style={styles.testTitle}>{perf.title}</Text>
-                    <Text style={styles.testMeta}>{perf.attempts} attempts</Text>
+                    <Text style={[styles.testTitle, { color: palette.text }]}>{perf.title}</Text>
+                    <Text style={[styles.testMeta, { color: palette.textSecondary }]}>{perf.attempts} attempts</Text>
                   </View>
                   <View style={styles.testScores}>
-                    <Text style={styles.testLabel}>Avg</Text>
-                    <Text style={styles.testValue}>{perf.avg.toFixed(2)}%</Text>
+                    <Text style={[styles.testLabel, { color: palette.textSecondary }]}>Avg</Text>
+                    <Text style={[styles.testValue, { color: palette.primary }]}>{perf.avg.toFixed(2)}%</Text>
                   </View>
                   <View style={styles.testScores}>
-                    <Text style={styles.testLabel}>Best</Text>
-                    <Text style={[styles.testValue, { color: colors.success }]}>
+                    <Text style={[styles.testLabel, { color: palette.textSecondary }]}>Best</Text>
+                    <Text style={[styles.testValue, { color: palette.success }]}>
                       {perf.best.toFixed(2)}%
                     </Text>
                   </View>

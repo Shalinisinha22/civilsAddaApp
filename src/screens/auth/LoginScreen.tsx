@@ -6,11 +6,14 @@ import {
   StyleSheet,
   ScrollView,
   ActivityIndicator,
+  Image,
 } from 'react-native';
 import { useAuth } from '@contexts/AuthContext';
 import { useToast } from '@contexts/ToastContext';
+import { useTheme } from '@contexts/ThemeContext';
 import { useNavigation } from '@react-navigation/native';
 import { colors } from '@theme/colors';
+import { Icons } from '@components/Icons';
 import { useTranslation } from 'react-i18next';
 
 const LoginScreen: React.FC = () => {
@@ -18,6 +21,7 @@ const LoginScreen: React.FC = () => {
 
   const { googleSignIn, isAuthenticated, loading: authLoading } = useAuth();
   const { addToast } = useToast();
+  const { palette, isDark } = useTheme();
   const navigation = useNavigation<any>();
   const { t } = useTranslation();
 
@@ -45,9 +49,9 @@ const LoginScreen: React.FC = () => {
 
   if (authLoading || isAuthenticated) {
     return (
-      <View style={styles.loadingContainer}>
-        <ActivityIndicator size="large" color={colors.primary} />
-        <Text style={styles.loadingText}>
+      <View style={[styles.loadingContainer, { backgroundColor: palette.background }]}>
+        <ActivityIndicator size="large" color={palette.primary} />
+        <Text style={[styles.loadingText, { color: palette.textSecondary }]}>
           {isAuthenticated ? t('redirecting') || 'Redirecting...' : t('loading') || 'Loading...'}
         </Text>
       </View>
@@ -56,41 +60,41 @@ const LoginScreen: React.FC = () => {
 
   return (
     <ScrollView
-      style={styles.root}
+      style={[styles.root, { backgroundColor: palette.background }]}
       contentContainerStyle={styles.scrollContent}
       keyboardShouldPersistTaps="handled"
     >
       <View style={styles.container}>
-        <View style={styles.card}>
+        <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
           <View style={styles.header}>
-            <Text style={styles.title}>Welcome to Civils Adda</Text>
-            <Text style={styles.subtitle}>
-              Sign in with your Google account to access mock tests, packages, and your dashboard.
+            <View style={[styles.logoFrame, { borderColor: palette.border, backgroundColor: isDark ? palette.surface : '#FFFFFF' }]}>
+              <Image source={require('../../assets/logo.jpg')} style={styles.logo} resizeMode="contain" />
+            </View>
+            <Text style={[styles.brandName, { color: palette.text }]}>Civils Adda</Text>
+            <Text style={[styles.subtitle, { color: palette.textSecondary }]}>
+              Your UPSC & Civil Services Exam Companion
             </Text>
           </View>
 
           <TouchableOpacity
-            style={[styles.googleButton, loading && { opacity: 0.6 }]}
+            style={[
+              styles.googleButton,
+              isDark && { backgroundColor: palette.surface, borderColor: palette.border },
+              loading && { opacity: 0.65 },
+            ]}
             onPress={handleGoogleSignIn}
             disabled={loading}
             activeOpacity={0.85}
           >
-            <Text style={styles.googleIcon}>G</Text>
-            <Text style={styles.googleButtonText}>
+            <View style={[styles.googleLogoWrap, isDark && { backgroundColor: palette.card }]}>
+              <Icons.Google size={20} color="#4285F4" />
+            </View>
+            <Text style={[styles.googleButtonText, { color: palette.text }]}>
               {loading
                 ? t('signingIn') || 'Signing in...'
                 : t('continueWithGoogle') || 'Sign in with Google'}
             </Text>
           </TouchableOpacity>
-
-          <View style={styles.infoCard}>
-            <Text style={styles.infoTitle}>Quick &amp; Easy Access</Text>
-            <View style={styles.infoList}>
-              <Text style={styles.infoItem}>• Instant sign-in — no registration form needed</Text>
-              <Text style={styles.infoItem}>• Add your mobile number &amp; details anytime in Profile</Text>
-              <Text style={styles.infoItem}>• Access purchased packages and track your scores</Text>
-            </View>
-          </View>
         </View>
       </View>
     </ScrollView>
@@ -125,75 +129,86 @@ const styles = StyleSheet.create({
   },
   card: {
     backgroundColor: colors.white,
-    borderRadius: 20,
-    padding: 24,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 4,
+    borderRadius: 28,
+    paddingVertical: 40,
+    paddingHorizontal: 24,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.gray200,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 10 },
+    shadowOpacity: 0.06,
+    shadowRadius: 24,
+    elevation: 6,
   },
   header: {
-    marginBottom: 24,
+    marginBottom: 32,
     alignItems: 'center',
   },
-  title: {
+  logoFrame: {
+    width: 104,
+    height: 104,
+    borderRadius: 26,
+    padding: 8,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 18,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.05,
+    shadowRadius: 12,
+    elevation: 2,
+  },
+  logo: {
+    width: '100%',
+    height: '100%',
+    borderRadius: 18,
+  },
+  brandName: {
     fontSize: 24,
-    fontWeight: 'bold',
-    color: colors.gray900,
-    marginBottom: 8,
-    textAlign: 'center',
+    fontWeight: '800',
+    letterSpacing: -0.5,
+    marginBottom: 6,
   },
   subtitle: {
     fontSize: 14,
     color: colors.gray500,
     textAlign: 'center',
     lineHeight: 20,
+    fontWeight: '500',
+    paddingHorizontal: 8,
   },
   googleButton: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.white,
-    borderWidth: 1.5,
-    borderColor: colors.gray300,
-    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 16,
     paddingVertical: 14,
-    paddingHorizontal: 16,
+    paddingHorizontal: 20,
     gap: 12,
-    minHeight: 50,
+    minHeight: 56,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 2,
   },
-  googleIcon: {
-    fontSize: 18,
-    fontWeight: 'bold',
-    color: '#4285F4',
+  googleLogoWrap: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   googleButtonText: {
-    color: colors.gray800,
+    color: '#0F172A',
     fontSize: 15,
-    fontWeight: '600',
-  },
-  infoCard: {
-    marginTop: 24,
-    padding: 16,
-    backgroundColor: '#EFF6FF',
-    borderRadius: 12,
-    borderWidth: 1,
-    borderColor: '#DBEAFE',
-  },
-  infoTitle: {
-    fontSize: 13,
-    fontWeight: '600',
-    color: '#1E40AF',
-    marginBottom: 8,
-  },
-  infoList: {
-    gap: 6,
-  },
-  infoItem: {
-    fontSize: 12,
-    color: '#1E3A8A',
-    lineHeight: 18,
+    fontWeight: '700',
+    letterSpacing: -0.1,
   },
 });
 

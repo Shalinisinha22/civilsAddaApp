@@ -194,14 +194,18 @@ const AppHeader: React.FC<AppHeaderProps> = ({ routeName, navigationRef }) => {
             style={styles.iconButton}
             accessibilityLabel="Toggle dark mode"
           >
-            <Text style={styles.iconText}>{isDark ? '☀️' : '🌙'}</Text>
+            {isDark ? (
+              <Icons.Sun size={22} color="#FBBF24" />
+            ) : (
+              <Icons.Moon size={22} color={palette.text} />
+            )}
           </TouchableOpacity>
           <TouchableOpacity
             onPress={() => navigation.navigate('Notifications')}
             style={styles.iconButton}
             accessibilityLabel="Notifications"
           >
-            <Text style={styles.iconText}>🔔</Text>
+            <Icons.Notifications size={22} color={palette.text} />
           </TouchableOpacity>
         </View>
       )}
@@ -376,26 +380,29 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   logoImage: {
-    width: 36,
-    height: 36,
+    width: 34,
+    height: 34,
     borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: 'rgba(148, 163, 184, 0.25)',
   },
   title: {
-    marginLeft: spacing.sm,
-    ...typography.titleMedium,
+    marginLeft: 10,
+    fontSize: 18,
+    letterSpacing: -0.4,
     color: colors.onSurface,
     flex: 1,
-    fontWeight: '700',
+    fontWeight: '800',
   },
   right: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 2,
+    gap: 4,
   },
   iconButton: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 38,
+    height: 38,
+    borderRadius: 19,
     alignItems: 'center',
     justifyContent: 'center',
   },

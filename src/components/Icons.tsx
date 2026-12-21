@@ -90,5 +90,10 @@ export const Icons = {
   Pause: (props: { size?: number; color?: string }) => <Icon name="pause" {...props} library="material" />,
   ArrowBack: (props: { size?: number; color?: string }) => <Icon name="arrow-back" {...props} library="material" />,
   Menu: (props: { size?: number; color?: string }) => <Icon name="menu" {...props} library="material" />,
+  Sun: (props: { size?: number; color?: string }) => <Icon name="wb-sunny" {...props} library="material" />,
+  Moon: (props: { size?: number; color?: string }) => <Icon name="nightlight-round" {...props} library="material" />,
+  Notifications: (props: { size?: number; color?: string }) => <Icon name="notifications-none" {...props} library="material" />,
+  Tag: (props: { size?: number; color?: string }) => <Icon name="local-offer" {...props} library="material" />,
+  Google: (props: { size?: number; color?: string }) => <Icon name="logo-google" {...props} library="ionicons" />,
 };
 

@@ -10,6 +10,7 @@ import {
 import { useNavigation } from '@react-navigation/native';
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAuth } from '@contexts/AuthContext';
+import { useTheme } from '@contexts/ThemeContext';
 import { api } from '@api/api';
 import { colors } from '@theme/colors';
 import { Icons } from '@components/Icons';
@@ -62,6 +63,7 @@ type LeaderboardData = {
 
 const DashboardScreen: React.FC = () => {
   const { user } = useAuth();
+  const { palette } = useTheme();
   const navigation = useNavigation<NavigationProp>();
   const [tests, setTests] = useState<TestSummary[]>([]);
   const [purchased, setPurchased] = useState<TestSummary[]>([]);
@@ -168,11 +170,11 @@ const DashboardScreen: React.FC = () => {
   };
 
   return (
-    <ScrollView style={styles.root} contentContainerStyle={styles.content}>
+    <ScrollView style={[styles.root, { backgroundColor: palette.background }]} contentContainerStyle={styles.content}>
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.title}>Overview</Text>
-        <Text style={styles.subtitle}>
+        <Text style={[styles.title, { color: palette.text }]}>Overview</Text>
+        <Text style={[styles.subtitle, { color: palette.textSecondary }]}>
           Welcome back{user?.name ? `, ${user.name}` : ''}! Here's a summary of
           your progress
         </Text>
@@ -188,70 +190,70 @@ const DashboardScreen: React.FC = () => {
 
       {/* Statistics Cards */}
       <View style={styles.statsGrid}>
-        <View style={styles.statCard}>
+        <View style={[styles.statCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
           <View style={styles.statHeader}>
-            <Text style={styles.statLabel}>Purchased Tests</Text>
-                        <Icons.School size={24} color={colors.onSurfaceVariant} />
+            <Text style={[styles.statLabel, { color: palette.textSecondary }]}>Purchased Tests</Text>
+            <Icons.School size={22} color={palette.primary} />
           </View>
-          <Text style={styles.statValue}>{stats.purchasedTests}</Text>
-          <Text style={styles.statHint}>Tests available</Text>
+          <Text style={[styles.statValue, { color: palette.text }]}>{stats.purchasedTests}</Text>
+          <Text style={[styles.statHint, { color: palette.textSecondary }]}>Tests available</Text>
         </View>
 
-        <View style={styles.statCard}>
+        <View style={[styles.statCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
           <View style={styles.statHeader}>
-            <Text style={styles.statLabel}>Completed Tests</Text>
-            <Icons.Check size={20} color={colors.success} />
+            <Text style={[styles.statLabel, { color: palette.textSecondary }]}>Completed Tests</Text>
+            <Icons.Check size={20} color={palette.success} />
           </View>
-          <Text style={styles.statValue}>{stats.completedAttempts}</Text>
-          <Text style={styles.statHint}>Tests finished</Text>
+          <Text style={[styles.statValue, { color: palette.text }]}>{stats.completedAttempts}</Text>
+          <Text style={[styles.statHint, { color: palette.textSecondary }]}>Tests finished</Text>
         </View>
 
-        <View style={styles.statCard}>
+        <View style={[styles.statCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
           <View style={styles.statHeader}>
-            <Text style={styles.statLabel}>Total Attempts</Text>
+            <Text style={[styles.statLabel, { color: palette.textSecondary }]}>Total Attempts</Text>
             <Icons.Statistics size={20} color={colors.secondary} />
           </View>
-          <Text style={styles.statValue}>{stats.totalAttempts}</Text>
-          <Text style={styles.statHint}>All attempts</Text>
+          <Text style={[styles.statValue, { color: palette.text }]}>{stats.totalAttempts}</Text>
+          <Text style={[styles.statHint, { color: palette.textSecondary }]}>All attempts</Text>
         </View>
 
-        <View style={styles.statCard}>
+        <View style={[styles.statCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
           <View style={styles.statHeader}>
-            <Text style={styles.statLabel}>Average Score</Text>
-            <Icons.Target size={20} color={colors.success} />
+            <Text style={[styles.statLabel, { color: palette.textSecondary }]}>Average Score</Text>
+            <Icons.Target size={20} color={palette.success} />
           </View>
-          <Text style={styles.statValue}>
+          <Text style={[styles.statValue, { color: palette.text }]}>
             {stats.averageScore > 0
               ? `${stats.averageScore.toFixed(2)}%`
               : 'N/A'}
           </Text>
-          <Text style={styles.statHint}>Overall performance</Text>
+          <Text style={[styles.statHint, { color: palette.textSecondary }]}>Overall performance</Text>
         </View>
       </View>
 
       {/* Quick Access Cards */}
       <View style={styles.quickAccessRow}>
         {/* Recent Purchases */}
-        <View style={styles.quickCard}>
+        <View style={[styles.quickCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
           <View style={styles.quickCardHeader}>
-            <Text style={styles.quickCardTitle}>Recent Purchases</Text>
+            <Text style={[styles.quickCardTitle, { color: palette.text }]}>Recent Purchases</Text>
             <TouchableOpacity
               onPress={() => navigation.navigate('MyTests')}
             >
-              <Text style={styles.quickCardLink}>View All →</Text>
+              <Text style={[styles.quickCardLink, { color: palette.primary }]}>View All →</Text>
             </TouchableOpacity>
           </View>
           {loading ? (
             <View style={styles.centerContent}>
-              <Text style={styles.loadingText}>Loading...</Text>
+              <Text style={[styles.loadingText, { color: palette.textSecondary }]}>Loading...</Text>
             </View>
           ) : purchased.length === 0 ? (
             <View style={styles.centerContent}>
-              <Icons.Book size={40} color={colors.gray400} />
-              <Text style={styles.emptyText}>No tests purchased yet</Text>
+              <Icons.Book size={40} color={palette.textSecondary} />
+              <Text style={[styles.emptyText, { color: palette.textSecondary }]}>No tests purchased yet</Text>
               <TouchableOpacity
                 onPress={() => navigation.navigate('Tests')}
-                style={styles.emptyButton}
+                style={[styles.emptyButton, { backgroundColor: palette.primary }]}
               >
                 <Text style={styles.emptyButtonText}>Browse Tests →</Text>
               </TouchableOpacity>
@@ -261,11 +263,11 @@ const DashboardScreen: React.FC = () => {
               {purchased.slice(0, 3).map((test) => (
                 <TouchableOpacity
                   key={test.id}
-                  style={styles.listItem}
+                  style={[styles.listItem, { borderColor: palette.border }]}
                   onPress={() => navigation.navigate('TestDetail', { testId: test.id })}
                 >
-                  <Text style={styles.listItemTitle}>{test.title}</Text>
-                  <Text style={styles.listItemSubtext}>
+                  <Text style={[styles.listItemTitle, { color: palette.text }]}>{test.title}</Text>
+                  <Text style={[styles.listItemSubtext, { color: palette.textSecondary }]}>
                     {test.totalQuestions} questions • {test.durationMinutes} min
                   </Text>
                 </TouchableOpacity>
@@ -275,26 +277,26 @@ const DashboardScreen: React.FC = () => {
         </View>
 
         {/* Recent Attempts */}
-        <View style={styles.quickCard}>
+        <View style={[styles.quickCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
           <View style={styles.quickCardHeader}>
-            <Text style={styles.quickCardTitle}>Recent Attempts</Text>
+            <Text style={[styles.quickCardTitle, { color: palette.text }]}>Recent Attempts</Text>
             <TouchableOpacity
               onPress={() => navigation.navigate('Attempts')}
             >
-              <Text style={styles.quickCardLink}>View All →</Text>
+              <Text style={[styles.quickCardLink, { color: palette.primary }]}>View All →</Text>
             </TouchableOpacity>
           </View>
           {loading ? (
             <View style={styles.centerContent}>
-              <Text style={styles.loadingText}>Loading...</Text>
+              <Text style={[styles.loadingText, { color: palette.textSecondary }]}>Loading...</Text>
             </View>
           ) : attempts.length === 0 ? (
             <View style={styles.centerContent}>
-              <Icons.Document size={40} color={colors.gray400} />
-              <Text style={styles.emptyText}>No attempts yet</Text>
+              <Icons.Document size={40} color={palette.textSecondary} />
+              <Text style={[styles.emptyText, { color: palette.textSecondary }]}>No attempts yet</Text>
               <TouchableOpacity
                 onPress={() => navigation.navigate('Tests')}
-                style={styles.emptyButton}
+                style={[styles.emptyButton, { backgroundColor: palette.primary }]}
               >
                 <Text style={styles.emptyButtonText}>Start Test →</Text>
               </TouchableOpacity>
@@ -307,7 +309,7 @@ const DashboardScreen: React.FC = () => {
                 return (
                   <TouchableOpacity
                     key={attempt.attemptId}
-                    style={styles.listItem}
+                    style={[styles.listItem, { borderColor: palette.border }]}
                     onPress={() =>
                       navigation.navigate('TestAttempt', {
                         testId: attempt.testId,
@@ -586,10 +588,15 @@ const styles = StyleSheet.create({
   statCard: {
     width: '48%',
     backgroundColor: colors.white,
-    borderRadius: 12,
-    padding: 14,
-    borderWidth: 1,
+    borderRadius: 16,
+    padding: 16,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.gray200,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 10,
+    elevation: 2,
   },
   statHeader: {
     flexDirection: 'row',

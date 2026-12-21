@@ -18,8 +18,11 @@ import { colors } from '@theme/colors';
 import type { AppNavigationParamList } from '@navigation/types';
 import { useAuth } from '@contexts/AuthContext';
 import { useToast } from '@contexts/ToastContext';
+import { useTheme } from '@contexts/ThemeContext';
 import { resolveImageUrl } from '@config/env';
 import { buyPackageNow } from '@utils/purchase';
+import { Icons } from '@components/Icons';
+import CouponCheckoutModal, { CheckoutItem } from '@components/CouponCheckoutModal';
 
 type NavigationProp = NativeStackNavigationProp<AppNavigationParamList, 'Tests'>;
 type TestsRouteProp = RouteProp<AppNavigationParamList, 'Tests'>;
@@ -58,6 +61,7 @@ const TestsScreen: React.FC = () => {
   const { t } = useTranslation();
   const { isAuthenticated, user } = useAuth();
   const { addToast } = useToast();
+  const { palette, isDark } = useTheme();
 
   const [packages, setPackages] = useState<Package[]>([]);
   const [loading, setLoading] = useState(true);
@@ -65,6 +69,7 @@ const TestsScreen: React.FC = () => {
   const [seriesList, setSeriesList] = useState<{ id: string; name: string }[]>([]);
   const [selectedSeriesId, setSelectedSeriesId] = useState<string | undefined>(seriesId);
   const [buyingPackageId, setBuyingPackageId] = useState<string | null>(null);
+  const [checkoutItem, setCheckoutItem] = useState<CheckoutItem | null>(null);
 
   const loadPackages = async () => {
     try {
@@ -109,21 +114,30 @@ const TestsScreen: React.FC = () => {
 
   const handleBuyPackage = (pkg: Package) => {
     if (buyingPackageId) return;
-    buyPackageNow(pkg, {
-      isAuthenticated,
-      user,
-      navigation,
-      addToast,
-      onStart: () => setBuyingPackageId(pkg.id),
-      onSuccess: () => loadPackages(),
-      onFinally: () => setBuyingPackageId(null),
-    });
+    if (!isAuthenticated || !user?.id) {
+      addToast('Please login to purchase this package', 'error');
+      navigation.navigate('Login');
+      return;
+    }
+    if ((pkg.price || 0) === 0) {
+      buyPackageNow(pkg, {
+        isAuthenticated,
+        user,
+        navigation,
+        addToast,
+        onStart: () => setBuyingPackageId(pkg.id),
+        onSuccess: () => loadPackages(),
+        onFinally: () => setBuyingPackageId(null),
+      });
+      return;
+    }
+    setCheckoutItem({ id: pkg.id, name: pkg.name, price: pkg.price, kind: 'package' });
   };
 
   const renderItem = ({ item: pkg }: { item: Package }) => {
     const isBuying = buyingPackageId === pkg.id;
     return (
-      <View style={styles.card}>
+      <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
         <TouchableOpacity
           onPress={() => navigation.navigate('PackageDetail', { packageId: pkg.id, packageName: pkg.name })}
           activeOpacity={0.9}
@@ -131,26 +145,26 @@ const TestsScreen: React.FC = () => {
           {pkg.image ? (
             <Image source={{ uri: resolveImageUrl(pkg.image) }} style={styles.cardImage} />
           ) : (
-            <View style={styles.cardImagePlaceholder}>
-              <Text style={styles.cardPlaceholderIcon}>📦</Text>
-              <Text style={styles.cardPlaceholderText}>{pkg.name.slice(0, 2).toUpperCase()}</Text>
+            <View style={[styles.cardImagePlaceholder, { backgroundColor: palette.primaryContainer }]}>
+              <Icons.Inventory size={36} color={palette.primary} />
+              <Text style={[styles.cardPlaceholderText, { color: palette.primary }]}>{pkg.name.slice(0, 2).toUpperCase()}</Text>
             </View>
           )}
           <View style={styles.cardOverlay}>
-            <Text style={styles.cardTitle} numberOfLines={2}>{pkg.name}</Text>
-            <Text style={styles.cardSubtitle}>{pkg.totalTests} test{pkg.totalTests !== 1 ? 's' : ''}</Text>
+            <Text style={[styles.cardTitle, { color: palette.text }]} numberOfLines={2}>{pkg.name}</Text>
+            <Text style={[styles.cardSubtitle, { color: palette.textSecondary }]}>{pkg.totalTests} test{pkg.totalTests !== 1 ? 's' : ''}</Text>
           </View>
         </TouchableOpacity>
-        <View style={styles.cardActions}>
-          <Text style={styles.cardPrice}>
+        <View style={[styles.cardActions, { borderTopColor: palette.border }]}>
+          <Text style={[styles.cardPrice, { color: palette.text }]}>
             {pkg.price === 0 ? 'Free' : `₹${pkg.price} + 18% GST`}
           </Text>
           <View style={styles.cardActionsRight}>
             <TouchableOpacity
-              style={styles.cardViewBtn}
+              style={[styles.cardViewBtn, { borderColor: palette.border }]}
               onPress={() => navigation.navigate('PackageDetail', { packageId: pkg.id, packageName: pkg.name })}
             >
-              <Text style={styles.cardViewBtnText}>View Details</Text>
+              <Text style={[styles.cardViewBtnText, { color: palette.text }]}>View Details</Text>
             </TouchableOpacity>
             {pkg.price === 0 ? null : pkg.isPurchased ? (
               <TouchableOpacity
@@ -176,39 +190,39 @@ const TestsScreen: React.FC = () => {
 
   if (loading) {
     return (
-      <View style={styles.centerContainer}>
-        <ActivityIndicator size="large" color={colors.primary} />
-        <Text style={styles.loadingLabel}>Loading packages...</Text>
+      <View style={[styles.centerContainer, { backgroundColor: palette.background }]}>
+        <ActivityIndicator size="large" color={palette.primary} />
+        <Text style={[styles.loadingLabel, { color: palette.textSecondary }]}>Loading packages...</Text>
       </View>
     );
   }
 
   if (error) {
     return (
-      <View style={styles.centerContainer}>
-        <Text style={styles.errorLabel}>{error}</Text>
-        <TouchableOpacity style={styles.retryButton} onPress={loadPackages}>
-          <Text style={styles.retryButtonText}>Retry</Text>
+      <View style={[styles.centerContainer, { backgroundColor: palette.background }]}>
+        <Text style={[styles.errorLabel, { color: palette.danger }]}>{error}</Text>
+        <TouchableOpacity style={[styles.retryButton, { backgroundColor: palette.card }]} onPress={loadPackages}>
+          <Text style={[styles.retryButtonText, { color: palette.text }]}>Retry</Text>
         </TouchableOpacity>
       </View>
     );
   }
 
   return (
-    <View style={styles.root}>
+    <View style={[styles.root, { backgroundColor: palette.background }]}>
       <View style={styles.headerRow}>
         <View>
-          <Text style={styles.screenTitle}>
+          <Text style={[styles.screenTitle, { color: palette.text }]}>
             {seriesName || 'Packages'}
-            <Text style={styles.screenTitleCount}> ({stats.count})</Text>
+            <Text style={[styles.screenTitleCount, { color: palette.textSecondary }]}> ({stats.count})</Text>
           </Text>
           {seriesName ? (
-            <Text style={styles.screenSubtitle}>Test packages for {seriesName}</Text>
+            <Text style={[styles.screenSubtitle, { color: palette.textSecondary }]}>Test packages for {seriesName}</Text>
           ) : null}
         </View>
         {seriesName && (
           <TouchableOpacity onPress={() => { setSelectedSeriesId(undefined); navigation.navigate('Tests', {}); }}>
-            <Text style={styles.clearFilter}>Clear</Text>
+            <Text style={[styles.clearFilter, { color: palette.primary }]}>Clear</Text>
           </TouchableOpacity>
         )}
       </View>
@@ -216,18 +230,40 @@ const TestsScreen: React.FC = () => {
         <View style={styles.seriesFilterRow}>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.seriesFilterScroll}>
             <TouchableOpacity
-              style={[styles.seriesFilterChip, !selectedSeriesId && styles.seriesFilterChipActive]}
+              style={[
+                styles.seriesFilterChip,
+                { backgroundColor: palette.card, borderColor: palette.border },
+                !selectedSeriesId && styles.seriesFilterChipActive,
+              ]}
               onPress={() => { setSelectedSeriesId(undefined); navigation.navigate('Tests', {}); }}
             >
-              <Text style={[styles.seriesFilterChipText, !selectedSeriesId && styles.seriesFilterChipTextActive]}>All</Text>
+              <Text
+                style={[
+                  styles.seriesFilterChipText,
+                  { color: palette.textSecondary },
+                  !selectedSeriesId && styles.seriesFilterChipTextActive,
+                ]}
+              >
+                All
+              </Text>
             </TouchableOpacity>
             {seriesList.map((s) => (
               <TouchableOpacity
                 key={s.id}
-                style={[styles.seriesFilterChip, selectedSeriesId === s.id && styles.seriesFilterChipActive]}
+                style={[
+                  styles.seriesFilterChip,
+                  { backgroundColor: palette.card, borderColor: palette.border },
+                  selectedSeriesId === s.id && styles.seriesFilterChipActive,
+                ]}
                 onPress={() => { setSelectedSeriesId(s.id); navigation.navigate('Tests', { seriesId: s.id, seriesName: s.name }); }}
               >
-                <Text style={[styles.seriesFilterChipText, selectedSeriesId === s.id && styles.seriesFilterChipTextActive]}>
+                <Text
+                  style={[
+                    styles.seriesFilterChipText,
+                    { color: palette.textSecondary },
+                    selectedSeriesId === s.id && styles.seriesFilterChipTextActive,
+                  ]}
+                >
                   {s.name}
                 </Text>
               </TouchableOpacity>
@@ -240,6 +276,14 @@ const TestsScreen: React.FC = () => {
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContent}
         renderItem={renderItem}
+      />
+
+      <CouponCheckoutModal
+        visible={Boolean(checkoutItem)}
+        item={checkoutItem}
+        navigation={navigation}
+        onClose={() => setCheckoutItem(null)}
+        onSuccess={() => loadPackages()}
       />
     </View>
   );
@@ -264,23 +308,34 @@ const styles = StyleSheet.create({
   seriesFilterChipText: { fontSize: 13, fontWeight: '600', color: colors.gray700 },
   seriesFilterChipTextActive: { color: colors.white },
   listContent: { paddingBottom: 16, gap: 12 },
-  card: { borderRadius: 14, overflow: 'hidden', backgroundColor: colors.white, borderWidth: 1, borderColor: colors.gray200 },
-  cardImage: { width: '100%', height: 140, resizeMode: 'contain', backgroundColor: colors.white },
-  cardImagePlaceholder: { width: '100%', height: 140, backgroundColor: colors.primaryContainer, alignItems: 'center', justifyContent: 'center' },
+  card: {
+    borderRadius: 18,
+    overflow: 'hidden',
+    backgroundColor: colors.white,
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: colors.gray200,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.05,
+    shadowRadius: 14,
+    elevation: 3,
+  },
+  cardImage: { width: '100%', height: 160, resizeMode: 'contain', backgroundColor: '#F1F5F9' },
+  cardImagePlaceholder: { width: '100%', height: 160, backgroundColor: colors.primaryContainer, alignItems: 'center', justifyContent: 'center' },
   cardPlaceholderIcon: { fontSize: 36, marginBottom: 4 },
   cardPlaceholderText: { fontSize: 16, fontWeight: '700', color: colors.primaryDark },
-  cardOverlay: { position: 'absolute', bottom: 0, left: 0, right: 0, padding: 14, backgroundColor: 'rgba(0,0,0,0.45)' },
-  cardTitle: { fontSize: 15, fontWeight: '700', color: '#ffffff' },
-  cardSubtitle: { fontSize: 12, color: 'rgba(255,255,255,0.75)', marginTop: 2 },
-  cardActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 14, paddingVertical: 12, borderTopWidth: 1, borderTopColor: colors.gray100 },
-  cardPrice: { fontSize: 16, fontWeight: '800', color: colors.gray900 },
+  cardOverlay: { paddingHorizontal: 16, paddingTop: 14, paddingBottom: 10 },
+  cardTitle: { fontSize: 16, fontWeight: '700', color: colors.gray900, letterSpacing: -0.2 },
+  cardSubtitle: { fontSize: 12, color: colors.gray500, marginTop: 3, fontWeight: '500' },
+  cardActions: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: 16, paddingVertical: 12, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.gray100 },
+  cardPrice: { fontSize: 16, fontWeight: '800', color: colors.gray900, letterSpacing: -0.2 },
   cardActionsRight: { flexDirection: 'row', gap: 8 },
-  cardViewBtn: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 8, borderWidth: 1, borderColor: colors.gray300, minHeight: 36, justifyContent: 'center' },
+  cardViewBtn: { paddingHorizontal: 13, paddingVertical: 8, borderRadius: 999, borderWidth: 1, borderColor: colors.gray300, minHeight: 36, justifyContent: 'center' },
   cardViewBtnText: { fontSize: 12, fontWeight: '600', color: colors.gray700 },
-  cardOpenBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, backgroundColor: '#059669', minHeight: 36, justifyContent: 'center' },
-  cardOpenBtnText: { fontSize: 12, fontWeight: '600', color: '#ffffff' },
-  cardCartBtn: { paddingHorizontal: 14, paddingVertical: 8, borderRadius: 8, backgroundColor: colors.primary, minHeight: 36, justifyContent: 'center' },
-  cardCartBtnText: { fontSize: 12, fontWeight: '600', color: '#ffffff' },
+  cardOpenBtn: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999, backgroundColor: '#059669', minHeight: 36, justifyContent: 'center' },
+  cardOpenBtnText: { fontSize: 12, fontWeight: '700', color: '#ffffff' },
+  cardCartBtn: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 999, backgroundColor: colors.primary, minHeight: 36, justifyContent: 'center', shadowColor: colors.primary, shadowOffset: { width: 0, height: 2 }, shadowOpacity: 0.25, shadowRadius: 4, elevation: 2 },
+  cardCartBtnText: { fontSize: 12, fontWeight: '700', color: '#ffffff' },
 });
 
 export default TestsScreen;

@@ -14,6 +14,7 @@ import { useNavigation } from '@react-navigation/native';
 import { api } from '@api/api';
 import { useTheme } from '@contexts/ThemeContext';
 import { resolveImageUrl } from '@config/env';
+import { Icons } from '@components/Icons';
 
 type NotificationItem = {
   id: string;
@@ -109,7 +110,9 @@ const NotificationsScreen: React.FC = () => {
         }
         ListEmptyComponent={
           <View style={styles.emptyBox}>
-            <Text style={styles.emptyEmoji}>🔔</Text>
+            <View style={{ marginBottom: 12 }}>
+              <Icons.Notifications size={48} color={palette.textSecondary} />
+            </View>
             <Text style={[styles.emptyTitle, { color: palette.text }]}>No notifications yet</Text>
             <Text style={[styles.emptySubtitle, { color: palette.textSecondary }]}>
               Updates, coupon offers, and new tests will appear here.
@@ -168,10 +171,15 @@ const styles = StyleSheet.create({
   emptyTitle: { fontSize: 17, fontWeight: '700', marginBottom: 4 },
   emptySubtitle: { fontSize: 13, textAlign: 'center' },
   card: {
-    borderRadius: 12,
-    borderWidth: 1,
-    padding: 14,
-    gap: 6,
+    borderRadius: 16,
+    borderWidth: StyleSheet.hairlineWidth,
+    padding: 16,
+    gap: 8,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 10,
+    elevation: 2,
   },
   cardHeader: {
     flexDirection: 'row',

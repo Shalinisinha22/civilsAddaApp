@@ -7,6 +7,7 @@ import TestsScreen from '@screens/tests/TestsScreen';
 import MyPurchasesScreen from '@screens/dashboard/MyPurchasesScreen';
 import AttemptsScreen from '@screens/dashboard/AttemptsScreen';
 import { colors } from '@theme/colors';
+import { useTheme } from '@contexts/ThemeContext';
 import { Icons } from '@components/Icons';
 import { useTranslation } from 'react-i18next';
 import { TabParamList } from './types';
@@ -41,26 +42,32 @@ const TabIcon: React.FC<{ name: string; focused: boolean; color: string }> = ({
 
 const MainTabs: React.FC = () => {
   const { t } = useTranslation();
+  const { palette } = useTheme();
 
   return (
     <Tab.Navigator backBehavior="history"
       screenOptions={({ route }) => ({
         headerShown: false,
-        tabBarActiveTintColor: colors.primary,
-        tabBarInactiveTintColor: colors.gray500,
+        tabBarActiveTintColor: palette.primary,
+        tabBarInactiveTintColor: palette.textSecondary,
         tabBarStyle: {
-          backgroundColor: colors.white,
-          borderTopColor: colors.gray200,
-          borderTopWidth: 1,
-          height: 60,
-          paddingBottom: 8,
+          backgroundColor: palette.surface,
+          borderTopColor: palette.border,
+          borderTopWidth: StyleSheet.hairlineWidth,
+          height: 64,
+          paddingBottom: 10,
           paddingTop: 8,
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: -2 },
+          shadowOpacity: 0.04,
+          shadowRadius: 8,
+          elevation: 6,
         },
         tabBarIcon: ({ focused, color }) => (
           <TabIcon name={route.name} focused={focused} color={color} />
         ),
-        tabBarLabel: ({ color }) => (
-          <Text style={{ color, fontSize: 11, fontWeight: '500' }}>
+        tabBarLabel: ({ color, focused }) => (
+          <Text style={{ color, fontSize: 11, fontWeight: focused ? '700' : '500', letterSpacing: 0.1 }}>
             {route.name === 'Home'
               ? 'Home'
               : route.name === 'Tests'

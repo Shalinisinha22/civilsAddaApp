@@ -20,8 +20,10 @@ import { RAZORPAY_KEY_ID } from '@config/env';
 import { getTotalWithGst } from '@utils/purchase';
 import { useAuth } from '@contexts/AuthContext';
 import { useToast } from '@contexts/ToastContext';
+import { useTheme } from '@contexts/ThemeContext';
 import type { AppNavigationParamList } from '@navigation/types';
 import { CategoryIcon, Icons } from '@components/Icons';
+import CouponCheckoutModal, { CheckoutItem } from '@components/CouponCheckoutModal';
 import { resolveImageUrl } from '@config/env';
 
 const formatMarkingValue = (value: number | string | undefined) => {
@@ -116,6 +118,7 @@ const TestDetailScreen: React.FC = () => {
   const navigation = useNavigation<NavigationProp>();
   const { testId } = route.params;
   const { user, isAuthenticated } = useAuth();
+  const { palette, isDark } = useTheme();
   const { addToast } = useToast();
 
   const [data, setData] = useState<TestDetail | null>(null);
@@ -234,6 +237,7 @@ const TestDetailScreen: React.FC = () => {
   })();
 
   const [buying, setBuying] = useState(false);
+  const [checkoutItem, setCheckoutItem] = useState<CheckoutItem | null>(null);
 
   const isFree = Boolean(
     data?.test.isDemo ||
@@ -249,75 +253,22 @@ const TestDetailScreen: React.FC = () => {
       return;
     }
 
+    const subtotal = data.test.price || 0;
+    if (subtotal > 0) {
+      setCheckoutItem({ id: data.test.id, name: data.test.title, price: subtotal, kind: 'test' });
+      return;
+    }
+
     setBuying(true);
     try {
-      const subtotal = data.test.price || 0;
-      const tax = Number((subtotal * 0.18).toFixed(2));
-      const total = Number((subtotal + tax).toFixed(2));
-      const totalInPaise = Math.round(total * 100);
-      const receipt = `rcpt_${Date.now()}_test_${data.test.id.slice(-6)}`;
-
-      if (subtotal === 0) {
-        const response = await api.purchases.createPaymentOrder([], [data.test.id]);
-        if (!response.success) {
-          throw new Error(response.message || 'Failed to complete checkout');
-        }
-        addToast('Test unlocked successfully!', 'success');
-        setData((prev) => (prev ? { ...prev, test: { ...prev.test, isPurchased: true } } : prev));
-        return;
+      const response = await api.purchases.createPaymentOrder([], [data.test.id]);
+      if (!response.success) {
+        throw new Error(response.message || 'Failed to complete checkout');
       }
-
-      const response = await api.purchases.createPaymentOrder([], [data.test.id], {
-        amount: totalInPaise,
-        currency: 'INR',
-        receipt,
-      });
-
-      if (!response.success || !response.data) {
-        throw new Error(response.message || 'Failed to create payment order');
-      }
-
-      const options = {
-        description: `Purchase: ${data.test.title}`,
-        currency: response.data.currency || 'INR',
-        key: RAZORPAY_KEY_ID,
-        amount: response.data.amount,
-        name: 'Civils Adda',
-        order_id: response.data.order_id,
-        prefill: {
-          email: user.email || '',
-          contact: (user as any)?.phone || '',
-          name: user.name || '',
-        },
-        theme: { color: '#2563EB' },
-        modal: {
-          ondismiss: () => {
-            setBuying(false);
-            addToast('Payment was cancelled', 'error');
-          },
-        },
-      };
-
-      const paymentData = await RazorpayCheckout.open(options);
-
-      const verificationResponse = await api.purchases.verifyPayment({
-        razorpay_order_id: paymentData.razorpay_order_id,
-        razorpay_payment_id: paymentData.razorpay_payment_id,
-        razorpay_signature: paymentData.razorpay_signature,
-      });
-
-      if (!verificationResponse.success) {
-        throw new Error(verificationResponse.message || 'Payment verification failed');
-      }
-
-      addToast('Payment successful! Test unlocked.', 'success');
+      addToast('Test unlocked successfully!', 'success');
       setData((prev) => (prev ? { ...prev, test: { ...prev.test, isPurchased: true } } : prev));
     } catch (error: any) {
-      if (error?.code === 'PAYMENT_CANCELLED' || error?.description === 'Payment Cancelled' || error?.message?.includes('cancelled')) {
-        addToast('Payment was cancelled', 'error');
-      } else {
-        addToast(error?.message || 'Failed to complete payment', 'error');
-      }
+      addToast(error?.message || 'Failed to complete payment', 'error');
     } finally {
       setBuying(false);
     }
@@ -331,75 +282,22 @@ const TestDetailScreen: React.FC = () => {
       return;
     }
 
+    const subtotal = pkg.price || 0;
+    if (subtotal > 0) {
+      setCheckoutItem({ id: pkg.id, name: pkg.name, price: subtotal, kind: 'package' });
+      return;
+    }
+
     setBuying(true);
     try {
-      const subtotal = pkg.price || 0;
-      const tax = Number((subtotal * 0.18).toFixed(2));
-      const total = Number((subtotal + tax).toFixed(2));
-      const totalInPaise = Math.round(total * 100);
-      const receipt = `rcpt_${Date.now()}_pkg_${pkg.id.slice(-6)}`;
-
-      if (subtotal === 0) {
-        const response = await api.purchases.createPaymentOrder([pkg.id], []);
-        if (!response.success) {
-          throw new Error(response.message || 'Failed to complete checkout');
-        }
-        addToast('Package unlocked successfully!', 'success');
-        setData((prev) => (prev ? { ...prev, test: { ...prev.test, isPurchased: true } } : prev));
-        return;
+      const response = await api.purchases.createPaymentOrder([pkg.id], []);
+      if (!response.success) {
+        throw new Error(response.message || 'Failed to complete checkout');
       }
-
-      const response = await api.purchases.createPaymentOrder([pkg.id], [], {
-        amount: totalInPaise,
-        currency: 'INR',
-        receipt,
-      });
-
-      if (!response.success || !response.data) {
-        throw new Error(response.message || 'Failed to create payment order');
-      }
-
-      const options = {
-        description: `Purchase: ${pkg.name}`,
-        currency: response.data.currency || 'INR',
-        key: RAZORPAY_KEY_ID,
-        amount: response.data.amount,
-        name: 'Civils Adda',
-        order_id: response.data.order_id,
-        prefill: {
-          email: user.email || '',
-          contact: (user as any)?.phone || '',
-          name: user.name || '',
-        },
-        theme: { color: '#2563EB' },
-        modal: {
-          ondismiss: () => {
-            setBuying(false);
-            addToast('Payment was cancelled', 'error');
-          },
-        },
-      };
-
-      const paymentData = await RazorpayCheckout.open(options);
-
-      const verificationResponse = await api.purchases.verifyPayment({
-        razorpay_order_id: paymentData.razorpay_order_id,
-        razorpay_payment_id: paymentData.razorpay_payment_id,
-        razorpay_signature: paymentData.razorpay_signature,
-      });
-
-      if (!verificationResponse.success) {
-        throw new Error(verificationResponse.message || 'Payment verification failed');
-      }
-
-      addToast('Payment successful! Package unlocked.', 'success');
+      addToast('Package unlocked successfully!', 'success');
       setData((prev) => (prev ? { ...prev, test: { ...prev.test, isPurchased: true } } : prev));
     } catch (error: any) {
-      if (error?.code === 'PAYMENT_CANCELLED' || error?.description === 'Payment Cancelled' || error?.message?.includes('cancelled')) {
-        addToast('Payment was cancelled', 'error');
-      } else {
-        addToast(error?.message || 'Failed to complete payment', 'error');
-      }
+      addToast(error?.message || 'Failed to complete payment', 'error');
     } finally {
       setBuying(false);
     }
@@ -491,10 +389,10 @@ const TestDetailScreen: React.FC = () => {
     : null;
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.scrollContent}>
-      <View style={styles.headerBar}>
+    <ScrollView style={[styles.container, { backgroundColor: palette.background }]} contentContainerStyle={styles.scrollContent}>
+      <View style={[styles.headerBar, { backgroundColor: palette.surface, borderColor: palette.border }]}>
         <TouchableOpacity
-          style={styles.backBtn}
+          style={[styles.backBtn, { backgroundColor: isDark ? palette.card : colors.gray100 }]}
           onPress={() => {
             if (navigation.canGoBack()) {
               navigation.goBack();
@@ -504,53 +402,53 @@ const TestDetailScreen: React.FC = () => {
           }}
           activeOpacity={0.7}
         >
-          <Icons.ArrowBack size={20} color={colors.gray800} />
+          <Icons.ArrowBack size={20} color={palette.text} />
         </TouchableOpacity>
-        <Text style={styles.headerTitle} numberOfLines={1}>
+        <Text style={[styles.headerTitle, { color: palette.text }]} numberOfLines={1}>
           {test.title}
         </Text>
       </View>
 
       {/* Header card */}
-      <View style={styles.card}>
+      <View style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
         <View style={styles.headerTop}>
           <View style={{ flex: 1 }}>
             {test.category ? (
-              <View style={styles.categoryPill}>
+              <View style={[styles.categoryPill, { backgroundColor: palette.primaryContainer }]}>
                 {getCategoryIcon(test.category)}
-                <Text style={styles.categoryText}>{formatCategory(test.category)}</Text>
+                <Text style={[styles.categoryText, { color: isDark ? '#93C5FD' : palette.primary }]}>{formatCategory(test.category)}</Text>
               </View>
             ) : null}
-            <Text style={styles.title}>{test.title}</Text>
+            <Text style={[styles.title, { color: palette.text }]}>{test.title}</Text>
             {test.description ? (
-              <HTMLDescription html={test.description} style={styles.description} />
+              <HTMLDescription html={test.description} style={{ ...styles.description, color: palette.textSecondary }} />
             ) : null}
           </View>
         </View>
 
         {/* Stats grid: 2x2 */}
         <View style={styles.statsGrid}>
-          <View style={styles.statBox}>
-            <Text style={styles.statValue}>{test.totalQuestions}</Text>
-            <Text style={styles.statLabel}>Questions</Text>
+          <View style={[styles.statBox, { backgroundColor: isDark ? palette.background : colors.gray50, borderColor: palette.border }]}>
+            <Text style={[styles.statValue, { color: palette.text }]}>{test.totalQuestions}</Text>
+            <Text style={[styles.statLabel, { color: palette.textSecondary }]}>Questions</Text>
           </View>
-          <View style={styles.statBox}>
-            <Text style={styles.statValue}>{test.durationMinutes}</Text>
-            <Text style={styles.statLabel}>Minutes</Text>
+          <View style={[styles.statBox, { backgroundColor: isDark ? palette.background : colors.gray50, borderColor: palette.border }]}>
+            <Text style={[styles.statValue, { color: palette.text }]}>{test.durationMinutes}</Text>
+            <Text style={[styles.statLabel, { color: palette.textSecondary }]}>Minutes</Text>
           </View>
-          <View style={styles.statBox}>
-            <Text style={styles.statValue}>
+          <View style={[styles.statBox, { backgroundColor: isDark ? palette.background : colors.gray50, borderColor: palette.border }]}>
+            <Text style={[styles.statValue, { color: palette.text }]}>
               +{formatMarkingValue(test.positiveMarks)} / {formatMarkingValue(test.negativeMarks)} / {formatMarkingValue(test.unattemptedMarks)}
             </Text>
-            <Text style={styles.statLabel}>Marking (C/W/U)</Text>
+            <Text style={[styles.statLabel, { color: palette.textSecondary }]}>Marking (C/W/U)</Text>
           </View>
-          <View style={styles.statBox}>
+          <View style={[styles.statBox, { backgroundColor: isDark ? palette.background : colors.gray50, borderColor: palette.border }]}>
             <View style={[styles.typePill, isFree ? styles.typeDemo : (test.packages && test.packages.length > 0) ? styles.typePackage : styles.typePaid]}>
               <Text style={[styles.typePillText, isFree ? styles.typeDemoText : (test.packages && test.packages.length > 0) ? styles.typePackageText : styles.typePaidText]}>
                 {isFree ? 'Free' : (test.packages && test.packages.length > 0) ? 'Package' : 'Premium'}
               </Text>
             </View>
-            <Text style={styles.statLabel}>Type</Text>
+            <Text style={[styles.statLabel, { color: palette.textSecondary }]}>Type</Text>
           </View>
         </View>
 
@@ -835,7 +733,7 @@ const TestDetailScreen: React.FC = () => {
                           <Image source={{ uri: resolveImageUrl(pkg.image) }} style={styles.pkgImage} />
                         ) : (
                           <View style={styles.pkgImagePlaceholder}>
-                            <Text style={styles.pkgImagePlaceholderText}>📦</Text>
+                            <Icons.Inventory size={22} color={colors.gray500} />
                           </View>
                         )}
                         <View style={styles.pkgInfo}>
@@ -863,6 +761,15 @@ const TestDetailScreen: React.FC = () => {
           </View>
         );
       })()}
+      <CouponCheckoutModal
+        visible={Boolean(checkoutItem)}
+        item={checkoutItem}
+        navigation={navigation}
+        onClose={() => setCheckoutItem(null)}
+        onSuccess={() => {
+          setData((prev) => (prev ? { ...prev, test: { ...prev.test, isPurchased: true } } : prev));
+        }}
+      />
     </ScrollView>
   );
 };

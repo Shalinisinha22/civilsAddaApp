@@ -15,7 +15,9 @@ import { colors, typography, spacing, borderRadius } from '@theme/colors';
 import { api } from '@api/api';
 import { useAuth } from '@contexts/AuthContext';
 import { useToast } from '@contexts/ToastContext';
+import { useTheme } from '@contexts/ThemeContext';
 import { buyPackageNow } from '@utils/purchase';
+import CouponCheckoutModal, { CheckoutItem } from '@components/CouponCheckoutModal';
 import type { AppNavigationParamList } from '@navigation/types';
 import { Icons, Icon } from '@components/Icons';
 import BannerCarousel from '@components/BannerCarousel';
@@ -44,11 +46,13 @@ const HomeScreen: React.FC = () => {
   const navigation = useNavigation<NavigationProp>();
   const { isAuthenticated, user } = useAuth();
   const { addToast } = useToast();
+  const { palette, isDark } = useTheme();
 
   const [packages, setPackages] = useState<PackageSummary[]>([]);
   const [seriesList, setSeriesList] = useState<Series[]>([]);
   const [loading, setLoading] = useState(true);
   const [buyingPackageId, setBuyingPackageId] = useState<string | null>(null);
+  const [checkoutItem, setCheckoutItem] = useState<CheckoutItem | null>(null);
 
   const load = async () => {
     try {
@@ -83,15 +87,24 @@ const HomeScreen: React.FC = () => {
 
   const handleBuyPackage = (pkg: PackageSummary) => {
     if (buyingPackageId) return;
-    buyPackageNow(pkg, {
-      isAuthenticated,
-      user,
-      navigation,
-      addToast,
-      onStart: () => setBuyingPackageId(pkg.id),
-      onSuccess: () => load(),
-      onFinally: () => setBuyingPackageId(null),
-    });
+    if (!isAuthenticated || !user?.id) {
+      addToast('Please login to purchase this package', 'error');
+      navigation.navigate('Login');
+      return;
+    }
+    if ((pkg.price || 0) === 0) {
+      buyPackageNow(pkg, {
+        isAuthenticated,
+        user,
+        navigation,
+        addToast,
+        onStart: () => setBuyingPackageId(pkg.id),
+        onSuccess: () => load(),
+        onFinally: () => setBuyingPackageId(null),
+      });
+      return;
+    }
+    setCheckoutItem({ id: pkg.id, name: pkg.name, price: pkg.price, kind: 'package' });
   };
 
   const trending = packages.slice(0, 4);
@@ -102,33 +115,33 @@ const HomeScreen: React.FC = () => {
   };
 
   return (
-    <View style={styles.wrapper}>
-    <ScrollView style={styles.root} contentContainerStyle={styles.content}>
+    <View style={[styles.wrapper, { backgroundColor: palette.background }]}>
+    <ScrollView style={[styles.root, { backgroundColor: palette.background }]} contentContainerStyle={styles.content}>
       {/* Banner carousel */}
       <BannerCarousel />
 
       {/* Series */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Series</Text>
-        <Text style={styles.sectionSubtitle}>
+        <Text style={[styles.sectionTitle, { color: palette.text }]}>Series</Text>
+        <Text style={[styles.sectionSubtitle, { color: palette.textSecondary }]}>
           Choose your exam and access curated test packages designed for your preparation.
         </Text>
         <View style={styles.categoryGrid}>
           {seriesList.length === 0 ? (
-            <Text style={styles.emptySeriesText}>Loading exams...</Text>
+            <Text style={[styles.emptySeriesText, { color: palette.textSecondary }]}>Loading exams...</Text>
           ) : (
             seriesList.map((series) => (
               <TouchableOpacity
                 key={series.id}
-                style={styles.seriesCard}
+                style={[styles.seriesCard, isDark && { backgroundColor: palette.card, borderColor: palette.border }]}
                 onPress={() => navigation.navigate('Tests', { seriesId: series.id, seriesName: series.name })}
                 activeOpacity={0.7}
               >
                 <View style={styles.seriesIconWrap}>
-                  <Icons.Bookmark size={22} color={colors.primary} />
+                  <Icons.Bookmark size={22} color={palette.primary} />
                 </View>
-                <Text style={styles.categoryName}>{series.name}</Text>
-                <Text style={styles.seriesPkgCount}>
+                <Text style={[styles.categoryName, { color: palette.text }]}>{series.name}</Text>
+                <Text style={[styles.seriesPkgCount, { color: palette.textSecondary }]}>
                   {series.packages.length} package{series.packages.length !== 1 ? 's' : ''}
                 </Text>
               </TouchableOpacity>
@@ -139,21 +152,21 @@ const HomeScreen: React.FC = () => {
 
       {/* Featured / Trending Packages */}
       <View style={styles.trendingHeaderRow}>
-        <Text style={styles.trendingTitle}>Trending Packages</Text>
+        <Text style={[styles.trendingTitle, { color: palette.text }]}>Trending Packages</Text>
         <TouchableOpacity onPress={() => navigation.navigate('Tests')}>
-          <Text style={styles.trendingLink}>View all →</Text>
+          <Text style={[styles.trendingLink, { color: palette.primary }]}>View all →</Text>
         </TouchableOpacity>
       </View>
 
       {loading ? (
-        <View style={styles.loadingBox}>
-          <ActivityIndicator color={colors.primary} />
-          <Text style={styles.loadingText}>Loading packages...</Text>
+        <View style={[styles.loadingBox, { backgroundColor: palette.card, borderColor: palette.border }]}>
+          <ActivityIndicator color={palette.primary} />
+          <Text style={[styles.loadingText, { color: palette.textSecondary }]}>Loading packages...</Text>
         </View>
       ) : (
         <View style={styles.trendingGrid}>
           {trending.map((pkg) => (
-            <View key={pkg.id} style={styles.card}>
+            <View key={pkg.id} style={[styles.card, { backgroundColor: palette.card, borderColor: palette.border }]}>
               <TouchableOpacity
                 onPress={() => navigation.navigate('PackageDetail', { packageId: pkg.id, packageName: pkg.name })}
                 activeOpacity={0.9}
@@ -161,26 +174,26 @@ const HomeScreen: React.FC = () => {
                 {pkg.image ? (
                   <Image source={{ uri: resolveImageUrl(pkg.image) }} style={styles.cardImage} />
                 ) : (
-                  <View style={styles.cardImagePlaceholder}>
-                    <Text style={styles.cardImagePlaceholderIcon}>📦</Text>
-                    <Text style={styles.cardImagePlaceholderText}>{pkg.name.slice(0, 2).toUpperCase()}</Text>
+                  <View style={[styles.cardImagePlaceholder, { backgroundColor: isDark ? palette.surface : colors.surfaceVariant }]}>
+                    <Icons.Inventory size={32} color={palette.textSecondary} />
+                    <Text style={[styles.cardImagePlaceholderText, { color: palette.textSecondary }]}>{pkg.name.slice(0, 2).toUpperCase()}</Text>
                   </View>
                 )}
                 <View style={styles.cardOverlay}>
-                  <Text style={styles.cardTitle} numberOfLines={2}>{pkg.name}</Text>
-                  <Text style={styles.cardSubtitle}>{pkg.totalTests} test{pkg.totalTests !== 1 ? 's' : ''}</Text>
+                  <Text style={[styles.cardTitle, { color: palette.text }]} numberOfLines={2}>{pkg.name}</Text>
+                  <Text style={[styles.cardSubtitle, { color: palette.textSecondary }]}>{pkg.totalTests} test{pkg.totalTests !== 1 ? 's' : ''}</Text>
                 </View>
               </TouchableOpacity>
-              <View style={styles.cardActions}>
-                <Text style={styles.cardPrice}>
+              <View style={[styles.cardActions, { borderTopColor: palette.border }]}>
+                <Text style={[styles.cardPrice, { color: palette.text }]}>
                   {pkg.price === 0 ? 'Free' : `₹${pkg.price} + 18% GST`}
                 </Text>
                 <View style={styles.cardActionsRight}>
                   <TouchableOpacity
-                    style={styles.cardViewBtn}
+                    style={[styles.cardViewBtn, { borderColor: palette.border }]}
                     onPress={() => navigation.navigate('PackageDetail', { packageId: pkg.id, packageName: pkg.name })}
                   >
-                    <Text style={styles.cardViewBtnText}>View Details</Text>
+                    <Text style={[styles.cardViewBtnText, { color: palette.text }]}>View Details</Text>
                   </TouchableOpacity>
                   {pkg.price === 0 ? null : pkg.isPurchased ? (
                     <TouchableOpacity
@@ -208,8 +221,8 @@ const HomeScreen: React.FC = () => {
       )}
 
       {/* Bottom CTA */}
-      <View style={styles.bottomCta}>
-        <Text style={styles.bottomCtaTitle}>Ready to start your preparation?</Text>
+      <View style={[styles.bottomCta, isDark && { backgroundColor: palette.card, borderColor: palette.border }]}>
+        <Text style={[styles.bottomCtaTitle, { color: palette.text }]}>Ready to start your preparation?</Text>
         <View style={styles.bottomCtaRow}>
           <TouchableOpacity
             style={[styles.bottomButton, styles.bottomPrimary]}
@@ -218,10 +231,10 @@ const HomeScreen: React.FC = () => {
             <Text style={styles.bottomPrimaryText}>Browse Tests</Text>
           </TouchableOpacity>
           <TouchableOpacity
-            style={[styles.bottomButton, styles.bottomSecondary]}
+            style={[styles.bottomButton, styles.bottomSecondary, isDark && { backgroundColor: palette.surface, borderColor: palette.border }]}
             onPress={() => navigation.navigate('Dashboard')}
           >
-            <Text style={styles.bottomSecondaryText}>Go to Dashboard</Text>
+            <Text style={[styles.bottomSecondaryText, isDark && { color: palette.text }]}>Go to Dashboard</Text>
           </TouchableOpacity>
         </View>
       </View>
@@ -230,6 +243,14 @@ const HomeScreen: React.FC = () => {
       <TouchableOpacity style={styles.whatsappButton} onPress={openWhatsApp} activeOpacity={0.8}>
         <Icon name="whatsapp" size={28} color="#fff" library="materialCommunity" />
       </TouchableOpacity>
+
+      <CouponCheckoutModal
+        visible={Boolean(checkoutItem)}
+        item={checkoutItem}
+        navigation={navigation}
+        onClose={() => setCheckoutItem(null)}
+        onSuccess={() => load()}
+      />
     </View>
   );
 };
@@ -284,21 +305,26 @@ const styles = StyleSheet.create({
     gap: spacing.md,
   },
   card: {
-    borderRadius: borderRadius.lg,
+    borderRadius: 18,
     overflow: 'hidden',
     backgroundColor: colors.surface,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.gray200,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 6 },
+    shadowOpacity: 0.05,
+    shadowRadius: 14,
+    elevation: 3,
   },
   cardImage: {
     width: '100%',
-    height: 160,
+    height: 170,
     resizeMode: 'contain',
-    backgroundColor: colors.white,
+    backgroundColor: '#F1F5F9',
   },
   cardImagePlaceholder: {
     width: '100%',
-    height: 160,
+    height: 170,
     backgroundColor: colors.surfaceVariant,
     alignItems: 'center',
     justifyContent: 'center',
@@ -313,21 +339,18 @@ const styles = StyleSheet.create({
     color: colors.onSurfaceVariant,
   },
   cardOverlay: {
-    position: 'absolute',
-    bottom: 0,
-    left: 0,
-    right: 0,
-    padding: spacing.md,
-    backgroundColor: 'rgba(0,0,0,0.5)',
+    paddingHorizontal: spacing.md,
+    paddingTop: spacing.sm + 4,
+    paddingBottom: spacing.sm,
   },
   cardTitle: {
     ...typography.titleSmall,
-    color: '#ffffff',
+    color: colors.gray900,
     fontWeight: '700',
   },
   cardSubtitle: {
     fontSize: 12,
-    color: 'rgba(255,255,255,0.8)',
+    color: colors.gray500,
     marginTop: 2,
   },
   cardActions: {
@@ -349,9 +372,9 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   cardViewBtn: {
-    paddingHorizontal: 12,
-    paddingVertical: 7,
-    borderRadius: 8,
+    paddingHorizontal: 13,
+    paddingVertical: 8,
+    borderRadius: 999,
     borderWidth: 1,
     borderColor: colors.gray300,
   },
@@ -361,25 +384,30 @@ const styles = StyleSheet.create({
     color: colors.gray700,
   },
   cardOpenBtn: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 999,
     backgroundColor: '#059669',
   },
   cardOpenBtnText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
     color: '#ffffff',
   },
   cardCartBtn: {
-    paddingHorizontal: 14,
-    paddingVertical: 7,
-    borderRadius: 8,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 999,
     backgroundColor: colors.primary,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.25,
+    shadowRadius: 4,
+    elevation: 2,
   },
   cardCartBtnText: {
     fontSize: 12,
-    fontWeight: '600',
+    fontWeight: '700',
     color: '#ffffff',
   },
   section: {

@@ -108,15 +108,18 @@ const SettingsScreen: React.FC = () => {
               ]}
               onPress={() => setMode('light')}
             >
-              <Text
-                style={[
-                  styles.languageButtonText,
-                  { color: palette.text },
-                  !isDark && styles.languageButtonTextActive,
-                ]}
-              >
-                ☀️ Light Mode
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Icons.Sun size={18} color={!isDark ? colors.white : palette.textSecondary} />
+                <Text
+                  style={[
+                    styles.languageButtonText,
+                    { color: palette.textSecondary },
+                    !isDark && styles.languageButtonTextActive,
+                  ]}
+                >
+                  Light Mode
+                </Text>
+              </View>
             </TouchableOpacity>
             <TouchableOpacity
               style={[
@@ -126,54 +129,57 @@ const SettingsScreen: React.FC = () => {
               ]}
               onPress={() => setMode('dark')}
             >
-              <Text
-                style={[
-                  styles.languageButtonText,
-                  { color: palette.text },
-                  isDark && styles.languageButtonTextActive,
-                ]}
-              >
-                🌙 Dark Mode
-              </Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                <Icons.Moon size={18} color={isDark ? colors.white : palette.textSecondary} />
+                <Text
+                  style={[
+                    styles.languageButtonText,
+                    { color: palette.textSecondary },
+                    isDark && styles.languageButtonTextActive,
+                  ]}
+                >
+                  Dark Mode
+                </Text>
+              </View>
             </TouchableOpacity>
           </View>
         </View>
 
         {/* Profile Settings */}
         <View style={[styles.sectionCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
-          <Text style={styles.sectionTitle}>
+          <Text style={[styles.sectionTitle, { color: palette.text }]}>
             {t('profileInformation') || 'Profile Information'}
           </Text>
           <View style={styles.formGroup}>
-            <Text style={styles.label}>{t('fullName') || 'Full Name'}</Text>
+            <Text style={[styles.label, { color: palette.textSecondary }]}>{t('fullName') || 'Full Name'}</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, { backgroundColor: palette.inputBg, borderColor: palette.border, color: palette.text }]}
               value={name}
               onChangeText={setName}
               placeholder={t('enterYourName') || 'Enter your name'}
-              placeholderTextColor={colors.gray400}
+              placeholderTextColor={palette.textSecondary}
             />
           </View>
           <View style={styles.formGroup}>
-            <Text style={styles.label}>{t('emailAddress') || 'Email Address'}</Text>
+            <Text style={[styles.label, { color: palette.textSecondary }]}>{t('emailAddress') || 'Email Address'}</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, { backgroundColor: palette.inputBg, borderColor: palette.border, color: palette.text }]}
               value={email}
               onChangeText={setEmail}
               placeholder={t('emailPlaceholder') || 'your.email@example.com'}
-              placeholderTextColor={colors.gray400}
+              placeholderTextColor={palette.textSecondary}
               keyboardType="email-address"
               autoCapitalize="none"
             />
           </View>
           <View style={styles.formGroup}>
-            <Text style={styles.label}>{t('phoneNumber') || 'Mobile Number'}</Text>
+            <Text style={[styles.label, { color: palette.textSecondary }]}>{t('phoneNumber') || 'Mobile Number'}</Text>
             <TextInput
-              style={styles.input}
+              style={[styles.input, { backgroundColor: palette.inputBg, borderColor: palette.border, color: palette.text }]}
               value={phone}
               onChangeText={setPhone}
               placeholder={t('phonePlaceholder') || 'Enter your mobile number'}
-              placeholderTextColor={colors.gray400}
+              placeholderTextColor={palette.textSecondary}
               keyboardType="phone-pad"
             />
           </View>
@@ -193,12 +199,13 @@ const SettingsScreen: React.FC = () => {
         </View>
 
         {/* Language Switcher */}
-        <View style={styles.sectionCard}>
-          <Text style={styles.sectionTitle}>{t('language')}</Text>
+        <View style={[styles.sectionCard, { backgroundColor: palette.card, borderColor: palette.border }]}>
+          <Text style={[styles.sectionTitle, { color: palette.text }]}>{t('language')}</Text>
           <View style={styles.languageRow}>
             <TouchableOpacity
               style={[
                 styles.languageButton,
+                { borderColor: palette.border },
                 language === 'en' && styles.languageButtonActive,
               ]}
               onPress={() => handleLanguageChange('en')}
@@ -206,6 +213,7 @@ const SettingsScreen: React.FC = () => {
               <Text
                 style={[
                   styles.languageButtonText,
+                  { color: palette.textSecondary },
                   language === 'en' && styles.languageButtonTextActive,
                 ]}
               >
@@ -215,6 +223,7 @@ const SettingsScreen: React.FC = () => {
             <TouchableOpacity
               style={[
                 styles.languageButton,
+                { borderColor: palette.border },
                 language === 'hi' && styles.languageButtonActive,
               ]}
               onPress={() => handleLanguageChange('hi')}
@@ -222,6 +231,7 @@ const SettingsScreen: React.FC = () => {
               <Text
                 style={[
                   styles.languageButtonText,
+                  { color: palette.textSecondary },
                   language === 'hi' && styles.languageButtonTextActive,
                 ]}
               >
@@ -232,9 +242,9 @@ const SettingsScreen: React.FC = () => {
         </View>
 
         {/* Logout */}
-        <TouchableOpacity style={styles.logoutButton} onPress={handleLogout}>
-          <Icons.Logout size={20} color={colors.danger} />
-          <Text style={styles.logoutButtonText}>{t('logout')}</Text>
+        <TouchableOpacity style={[styles.logoutButton, { backgroundColor: palette.card, borderColor: palette.danger }]} onPress={handleLogout}>
+          <Icons.Logout size={20} color={palette.danger} />
+          <Text style={[styles.logoutButtonText, { color: palette.danger }]}>{t('logout')}</Text>
         </TouchableOpacity>
       </View>
     </ScrollView>
@@ -267,17 +277,23 @@ const styles = StyleSheet.create({
   },
   sectionCard: {
     backgroundColor: colors.white,
-    borderRadius: 12,
-    borderWidth: 1,
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
     borderColor: colors.gray200,
-    padding: 14,
-    paddingBottom: 8,
+    padding: 16,
+    paddingBottom: 14,
+    shadowColor: '#0F172A',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.04,
+    shadowRadius: 10,
+    elevation: 2,
   },
   sectionTitle: {
     fontSize: 16,
     fontWeight: '700',
     color: colors.gray900,
-    marginBottom: 14,
+    marginBottom: 12,
+    letterSpacing: -0.2,
   },
   formGroup: {
     marginBottom: 14,
@@ -291,22 +307,27 @@ const styles = StyleSheet.create({
   input: {
     borderWidth: 1,
     borderColor: colors.gray300,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingHorizontal: 14,
     paddingVertical: 12,
-    fontSize: 16,
+    fontSize: 15,
     color: colors.gray900,
     backgroundColor: colors.white,
     minHeight: 48,
   },
   saveButton: {
     backgroundColor: colors.primary,
-    borderRadius: 10,
-    paddingVertical: 12,
+    borderRadius: 12,
+    paddingVertical: 13,
     alignItems: 'center',
-    marginTop: 8,
-    minHeight: 44,
+    marginTop: 6,
+    minHeight: 48,
     justifyContent: 'center',
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.22,
+    shadowRadius: 6,
+    elevation: 2,
   },
   saveButtonDisabled: {
     opacity: 0.7,
@@ -314,7 +335,7 @@ const styles = StyleSheet.create({
   saveButtonText: {
     color: colors.white,
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   logoutButton: {
     flexDirection: 'row',
@@ -322,28 +343,31 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 8,
     paddingVertical: 14,
-    backgroundColor: '#FEE2E2',
-    borderRadius: 12,
-    minHeight: 48,
+    backgroundColor: '#FEF2F2',
+    borderWidth: 1,
+    borderColor: '#FECACA',
+    borderRadius: 14,
+    minHeight: 50,
+    marginTop: 4,
   },
   logoutButtonText: {
     color: colors.danger,
     fontSize: 15,
-    fontWeight: '600',
+    fontWeight: '700',
   },
   languageRow: {
     flexDirection: 'row',
     gap: 10,
-    marginTop: 8,
+    marginTop: 4,
   },
   languageButton: {
     flex: 1,
-    borderWidth: 1.5,
+    borderWidth: 1,
     borderColor: colors.gray300,
-    borderRadius: 10,
+    borderRadius: 12,
     paddingVertical: 12,
     alignItems: 'center',
-    minHeight: 44,
+    minHeight: 46,
     justifyContent: 'center',
   },
   languageButtonActive: {
