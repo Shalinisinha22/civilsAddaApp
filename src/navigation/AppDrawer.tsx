@@ -3,6 +3,7 @@ import { View, Text, Image, StyleSheet, TouchableOpacity, Platform } from 'react
 import { createDrawerNavigator, DrawerContentScrollView, DrawerItemList } from '@react-navigation/drawer';
 import MainTabs from '@navigation/MainTabs';
 import TestsScreen from '@screens/tests/TestsScreen';
+import StudyMaterialsScreen from '@screens/studyMaterial/StudyMaterialsScreen';
 import MyPurchasesScreen from '@screens/dashboard/MyPurchasesScreen';
 import PerformanceScreen from '@screens/dashboard/PerformanceScreen';
 import SettingsScreen from '@screens/settings/SettingsScreen';
@@ -19,6 +20,7 @@ const Drawer = createDrawerNavigator<DrawerParamList>();
 const menuItems = [
   { route: 'HomeTabs', label: 'Overview', icon: Icons.Dashboard },
   { route: 'MyTests', label: 'Packages', icon: Icons.Book },
+  { route: 'StudyMaterials', label: 'Study Material', icon: Icons.Document },
   { route: 'MyPurchases', label: 'My Purchases', icon: Icons.Bookmark },
   { route: 'Performance', label: 'Performance', icon: Icons.Statistics },
   { route: 'Settings', label: 'Profile', icon: Icons.Person },
@@ -137,6 +139,7 @@ const AppDrawer: React.FC = () => {
           component={
             item.route === 'HomeTabs' ? MainTabs :
             item.route === 'MyTests' ? TestsScreen :
+            item.route === 'StudyMaterials' ? StudyMaterialsScreen :
             item.route === 'MyPurchases' ? MyPurchasesScreen :
             item.route === 'Performance' ? PerformanceScreen :
             SettingsScreen

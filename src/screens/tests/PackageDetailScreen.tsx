@@ -197,24 +197,33 @@ const PackageDetailScreen: React.FC = () => {
 
               {isExpanded && (
                 <View style={[styles.testList, { borderTopColor: palette.border }]}>
-                  {cat.tests.map((test) => (
+                  {cat.tests.map((test) => {
+                    const nowMs = Date.now();
+                    const isBeforeStart = Boolean(test.startDate && new Date(test.startDate).getTime() > nowMs);
+                    const isAfterEnd = Boolean(test.endDate && new Date(test.endDate).getTime() < nowMs);
+                    const isNotLive = isBeforeStart || isAfterEnd;
+                    return (
                     <View key={test.id} style={[styles.testItem, { borderBottomColor: palette.border }]}>
                       <View style={styles.testInfo}>
                         <View style={styles.testTitleRow}>
                           <Text style={[styles.testTitle, { color: palette.text }]}>{test.title}</Text>
-
                         </View>
                         <Text style={[styles.testMeta, { color: palette.textSecondary }]}>
                           {test.durationMinutes ? `${test.durationMinutes} min` : ''}
                           {test.totalQuestions ? ` • ${test.totalQuestions} Q` : ''}
+                          {isBeforeStart ? ' • Not live yet' : isAfterEnd ? ' • Test date passed' : ''}
                         </Text>
                       </View>
         {pkg.isPurchased || pkg.price === 0 || test.isPurchased || test.isDemo || test.price === 0 ? (
           <TouchableOpacity
-            style={styles.startBtn}
+            style={[
+              styles.startBtn,
+              isNotLive && { backgroundColor: palette.border, opacity: 0.7 },
+            ]}
+            disabled={isNotLive}
             onPress={() => navigation.navigate('TestDetail', { testId: test.id })}
           >
-            <Text style={styles.startBtnText}>Open</Text>
+            <Text style={[styles.startBtnText, isNotLive && { color: palette.textSecondary }]}>Open</Text>
           </TouchableOpacity>
         ) : (
           <TouchableOpacity
@@ -225,7 +234,8 @@ const PackageDetailScreen: React.FC = () => {
           </TouchableOpacity>
         )}
                     </View>
-                  ))}
+                    );
+                  })}
                 </View>
               )}
             </View>

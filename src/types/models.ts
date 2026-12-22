@@ -9,6 +9,9 @@ export type TestSummary = {
   price?: number;
   isPurchased?: boolean;
   isDemo?: boolean;
+  order?: number;
+  startDate?: string | null;
+  endDate?: string | null;
 };
 
 export type Category = {

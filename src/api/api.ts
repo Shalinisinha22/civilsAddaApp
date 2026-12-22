@@ -179,11 +179,21 @@ export const api = {
   purchases: {
     createPaymentOrder: (
       packageIds: string[] = [],
-      testIdsOrPaymentDetails?: string[] | { amount?: number; currency?: string; receipt?: string; couponCode?: string },
-      optionalPaymentDetails?: { amount?: number; currency?: string; receipt?: string; couponCode?: string }
+      testIdsOrPaymentDetails?:
+        | string[]
+        | { amount?: number; currency?: string; receipt?: string; couponCode?: string; studyMaterialIds?: string[] },
+      optionalPaymentDetails?: {
+        amount?: number;
+        currency?: string;
+        receipt?: string;
+        couponCode?: string;
+        studyMaterialIds?: string[];
+      }
     ) => {
       let testIds: string[] = [];
-      let paymentDetails: { amount?: number; currency?: string; receipt?: string; couponCode?: string } | undefined;
+      let paymentDetails:
+        | { amount?: number; currency?: string; receipt?: string; couponCode?: string; studyMaterialIds?: string[] }
+        | undefined;
 
       if (Array.isArray(testIdsOrPaymentDetails)) {
         testIds = testIdsOrPaymentDetails;
@@ -191,6 +201,8 @@ export const api = {
       } else {
         paymentDetails = testIdsOrPaymentDetails;
       }
+
+      const studyMaterialIds = paymentDetails?.studyMaterialIds || [];
 
       return apiRequest<{
         order_id: string;
@@ -203,6 +215,7 @@ export const api = {
         body: JSON.stringify({
           ...(packageIds.length > 0 && { packageIds }),
           ...(testIds.length > 0 && { testIds }),
+          ...(studyMaterialIds.length > 0 && { studyMaterialIds }),
           ...(paymentDetails?.amount !== undefined && { amount: paymentDetails.amount }),
           ...(paymentDetails?.currency && { currency: paymentDetails.currency }),
           ...(paymentDetails?.receipt && { receipt: paymentDetails.receipt }),
@@ -415,6 +428,18 @@ export const api = {
         method: 'POST',
         body: JSON.stringify(payload),
       }),
+  },
+  studyMaterials: {
+    getAll: (params?: { type?: 'free' | 'paid'; category?: string; search?: string }) => {
+      const qs: string[] = [];
+      if (params?.type) qs.push(`type=${encodeURIComponent(params.type)}`);
+      if (params?.category) qs.push(`category=${encodeURIComponent(params.category)}`);
+      if (params?.search) qs.push(`search=${encodeURIComponent(params.search)}`);
+      const query = qs.length > 0 ? `?${qs.join('&')}` : '';
+      return apiRequest<Array<any>>(`/study-materials${query}`);
+    },
+    getById: (id: string) => apiRequest<any>(`/study-materials/${id}`),
+    getPurchased: () => apiRequest<Array<any>>('/study-materials/my/purchased'),
   },
 };
 

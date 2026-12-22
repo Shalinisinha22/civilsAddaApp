@@ -12,6 +12,7 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { useAuth } from '@contexts/AuthContext';
 import { useTheme } from '@contexts/ThemeContext';
 import { api } from '@api/api';
+import { resolveImageUrl } from '@config/env';
 import { colors } from '@theme/colors';
 import { Icons } from '@components/Icons';
 import { AppNavigationParamList } from '@navigation/types';
@@ -68,6 +69,7 @@ const DashboardScreen: React.FC = () => {
   const [tests, setTests] = useState<TestSummary[]>([]);
   const [purchased, setPurchased] = useState<TestSummary[]>([]);
   const [attempts, setAttempts] = useState<AttemptSummary[]>([]);
+  const [studyMaterials, setStudyMaterials] = useState<any[]>([]);
   const [leaderboard, setLeaderboard] = useState<LeaderboardData | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
@@ -131,6 +133,12 @@ const DashboardScreen: React.FC = () => {
       const leaderboardResponse = await api.attempts.getLeaderboard(10);
       if (leaderboardResponse.success && leaderboardResponse.data) {
         setLeaderboard(leaderboardResponse.data);
+      }
+
+      // Fetch study materials
+      const smResponse = await api.studyMaterials.getAll();
+      if (smResponse.success && smResponse.data) {
+        setStudyMaterials(smResponse.data);
       }
     } catch (e: any) {
       setError(e.message || 'Failed to load dashboard');
@@ -345,6 +353,60 @@ const DashboardScreen: React.FC = () => {
             </View>
           )}
         </View>
+      </View>
+
+      {/* Study Material Quick Access */}
+      <View style={[styles.quickCard, { backgroundColor: palette.card, borderColor: palette.border, marginBottom: 16 }]}>
+        <View style={styles.quickCardHeader}>
+          <Text style={[styles.quickCardTitle, { color: palette.text }]}>Study Material (PDFs)</Text>
+          <TouchableOpacity onPress={() => navigation.navigate('StudyMaterials')}>
+            <Text style={[styles.quickCardLink, { color: palette.primary }]}>View All →</Text>
+          </TouchableOpacity>
+        </View>
+        {loading ? (
+          <View style={styles.centerContent}>
+            <Text style={[styles.loadingText, { color: palette.textSecondary }]}>Loading...</Text>
+          </View>
+        ) : studyMaterials.length === 0 ? (
+          <View style={styles.centerContent}>
+            <Icons.Document size={40} color={palette.textSecondary} />
+            <Text style={[styles.emptyText, { color: palette.textSecondary }]}>No study materials available yet</Text>
+          </View>
+        ) : (
+          <View style={styles.listContainer}>
+            {studyMaterials.slice(0, 3).map((item) => (
+              <TouchableOpacity
+                key={item.id}
+                style={[styles.listItem, { borderColor: palette.border }]}
+                onPress={() => {
+                  if (item.hasAccess && item.fileUrl) {
+                    navigation.navigate('PdfViewer', {
+                      url: resolveImageUrl(item.fileUrl),
+                      title: item.title,
+                      fileName: item.originalName || `${item.title}.pdf`,
+                    });
+                  } else {
+                    navigation.navigate('StudyMaterials');
+                  }
+                }}
+              >
+                <View style={styles.attemptRow}>
+                  <View style={styles.attemptInfo}>
+                    <Text style={[styles.listItemTitle, { color: palette.text }]} numberOfLines={1}>
+                      {item.title}
+                    </Text>
+                    <Text style={[styles.listItemSubtext, { color: palette.textSecondary }]}>
+                      {item.category || 'General'} • {item.isFree ? 'Free PDF' : item.isPurchased ? 'Purchased' : `₹${item.price}`}
+                    </Text>
+                  </View>
+                  <Text style={{ fontSize: 12, fontWeight: '700', color: palette.primary }}>
+                    {item.hasAccess ? 'Open' : 'Buy'}
+                  </Text>
+                </View>
+              </TouchableOpacity>
+            ))}
+          </View>
+        )}
       </View>
 
       {/* Leaderboard Section */}

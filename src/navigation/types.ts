@@ -8,6 +8,7 @@ export type RootStackParamList = {
 export type TabParamList = {
   Home: undefined;
   Tests: { seriesId?: string; seriesName?: string } | undefined;
+  StudyMaterials: undefined;
   MyPurchases: undefined;
   Attempts: undefined;
   Dashboard: undefined;
@@ -23,12 +24,15 @@ export type StackParamList = {
   PackageDetail: { packageId: string; packageName?: string };
   CategoryTests: { packageId: string; categoryName: string; packageName?: string };
   Notifications: undefined;
+  PdfViewer: { url: string; title?: string; fileName?: string };
+  StudyMaterials: undefined;
 };
 
 // Drawer routes (must match DrawerParamList in AppDrawer)
 export type DrawerParamList = {
   HomeTabs: undefined;
   MyTests: undefined;
+  StudyMaterials: undefined;
   MyPurchases: undefined;
   Performance: undefined;
   Settings: undefined;

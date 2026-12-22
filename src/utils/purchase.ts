@@ -6,7 +6,7 @@ type BuyPackageInput = {
   id: string;
   name: string;
   price: number;
-  kind?: 'package' | 'test';
+  kind?: 'package' | 'test' | 'study_material';
 };
 
 type BuyPackageOptions = {
@@ -50,32 +50,39 @@ export async function buyPackageNow(
   onStart?.();
   try {
     const isTest = pkg.kind === 'test';
-    const packageIds = isTest ? [] : [pkg.id];
+    const isStudyMaterial = pkg.kind === 'study_material';
+    const packageIds = isTest || isStudyMaterial ? [] : [pkg.id];
     const testIds = isTest ? [pkg.id] : [];
+    const studyMaterialIds = isStudyMaterial ? [pkg.id] : [];
     const subtotal = pkg.price || 0;
     const total =
       typeof finalAmountOverride === 'number'
         ? finalAmountOverride
         : getTotalWithGst(subtotal);
     const totalInPaise = Math.round(total * 100);
-    const receipt = `rcpt_${Date.now()}_${isTest ? 'tst' : 'pkg'}_${pkg.id.slice(-6)}`;
+    const kindCode = isTest ? 'tst' : isStudyMaterial ? 'sm' : 'pkg';
+    const receipt = `rcpt_${Date.now()}_${kindCode}_${pkg.id.slice(-6)}`;
+    const unlockedLabel = isTest
+      ? 'Test unlocked successfully!'
+      : isStudyMaterial
+      ? 'Study material unlocked successfully!'
+      : 'Package unlocked successfully!';
 
     if (subtotal === 0 || totalInPaise === 0) {
       const response = await api.purchases.createPaymentOrder(packageIds, testIds, {
+        ...(studyMaterialIds.length > 0 ? { studyMaterialIds } : {}),
         ...(couponCode ? { couponCode } : {}),
       });
       if (!response.success) {
         throw new Error(response.message || 'Failed to complete checkout');
       }
-      addToast(
-        isTest ? 'Test unlocked successfully!' : 'Package unlocked successfully!',
-        'success'
-      );
+      addToast(unlockedLabel, 'success');
       onSuccess?.();
       return;
     }
 
     const response = await api.purchases.createPaymentOrder(packageIds, testIds, {
+      ...(studyMaterialIds.length > 0 ? { studyMaterialIds } : {}),
       amount: totalInPaise,
       currency: 'INR',
       receipt,
@@ -88,10 +95,7 @@ export async function buyPackageNow(
 
     // Handle 100% discount coupon where backend completes purchase directly without Razorpay order_id
     if (!response.data.order_id) {
-      addToast(
-        isTest ? 'Test unlocked successfully!' : 'Package unlocked successfully!',
-        'success'
-      );
+      addToast(unlockedLabel, 'success');
       onSuccess?.();
       return;
     }

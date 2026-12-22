@@ -611,6 +611,17 @@ const TestDetailScreen: React.FC = () => {
                 activeOpacity={0.7}
                 onPress={async () => {
                   const url = resolveImageUrl(doc.url);
+                  const isPdf =
+                    (doc.fileType && doc.fileType.toLowerCase() === 'pdf') ||
+                    url.toLowerCase().split('?')[0].endsWith('.pdf');
+                  if (isPdf) {
+                    navigation.navigate('PdfViewer', {
+                      url,
+                      title: doc.title,
+                      fileName: doc.originalName || `${doc.title}.pdf`,
+                    });
+                    return;
+                  }
                   try {
                     await Linking.openURL(url);
                   } catch (err: any) {
@@ -619,7 +630,7 @@ const TestDetailScreen: React.FC = () => {
                 }}
               >
                 <Icons.Download size={16} color="#FFFFFF" />
-                <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '600' }}>Download</Text>
+                <Text style={{ color: '#FFFFFF', fontSize: 12, fontWeight: '600' }}>Open PDF</Text>
               </TouchableOpacity>
             </View>
           ))}

@@ -13,7 +13,6 @@ import { useToast } from '@contexts/ToastContext';
 import { useTheme } from '@contexts/ThemeContext';
 import { useNavigation } from '@react-navigation/native';
 import { colors } from '@theme/colors';
-import { Icons } from '@components/Icons';
 import { useTranslation } from 'react-i18next';
 
 const LoginScreen: React.FC = () => {
@@ -86,10 +85,12 @@ const LoginScreen: React.FC = () => {
             disabled={loading}
             activeOpacity={0.85}
           >
-            <View style={[styles.googleLogoWrap, isDark && { backgroundColor: palette.card }]}>
-              <Icons.Google size={20} color="#4285F4" />
-            </View>
-            <Text style={[styles.googleButtonText, { color: palette.text }]}>
+            <Image
+              source={require('../../assets/google-logo.png')}
+              style={styles.googleLogo}
+              resizeMode="contain"
+            />
+            <Text style={[styles.googleButtonText, { color: isDark ? palette.text : '#1F2937' }]}>
               {loading
                 ? t('signingIn') || 'Signing in...'
                 : t('continueWithGoogle') || 'Sign in with Google'}
@@ -184,31 +185,26 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     backgroundColor: colors.white,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
-    borderRadius: 16,
+    borderColor: '#D1D5DB',
+    borderRadius: 12,
     paddingVertical: 14,
     paddingHorizontal: 20,
     gap: 12,
-    minHeight: 56,
+    minHeight: 54,
     shadowColor: '#0F172A',
-    shadowOffset: { width: 0, height: 3 },
-    shadowOpacity: 0.05,
-    shadowRadius: 8,
-    elevation: 2,
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.04,
+    shadowRadius: 6,
+    elevation: 1,
   },
-  googleLogoWrap: {
-    width: 30,
-    height: 30,
-    borderRadius: 15,
-    backgroundColor: '#F1F5F9',
-    alignItems: 'center',
-    justifyContent: 'center',
+  googleLogo: {
+    width: 22,
+    height: 22,
   },
   googleButtonText: {
-    color: '#0F172A',
-    fontSize: 15,
-    fontWeight: '700',
-    letterSpacing: -0.1,
+    color: '#1F2937',
+    fontSize: 16,
+    fontWeight: '600',
   },
 });
 

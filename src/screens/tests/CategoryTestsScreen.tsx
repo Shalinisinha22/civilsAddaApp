@@ -73,7 +73,12 @@ const CategoryTestsScreen: React.FC = () => {
         data={tests}
         keyExtractor={(item) => item.id}
         contentContainerStyle={styles.listContent}
-        renderItem={({ item: test }) => (
+        renderItem={({ item: test }) => {
+          const nowMs = Date.now();
+          const isBeforeStart = Boolean(test.startDate && new Date(test.startDate).getTime() > nowMs);
+          const isAfterEnd = Boolean(test.endDate && new Date(test.endDate).getTime() < nowMs);
+          const isNotLive = isBeforeStart || isAfterEnd;
+          return (
           <View style={styles.testCard}>
             <View style={styles.testInfo}>
               <View style={styles.testTitleRow}>
@@ -95,14 +100,23 @@ const CategoryTestsScreen: React.FC = () => {
                     {test.totalQuestions} question{test.totalQuestions !== 1 ? 's' : ''}
                   </Text>
                 ) : null}
+                {isNotLive ? (
+                  <Text style={[styles.metaText, { color: colors.gray500, fontStyle: 'italic' }]}>
+                    {isBeforeStart ? 'Not live yet' : 'Test date passed'}
+                  </Text>
+                ) : null}
               </View>
             </View>
                     {(isPurchased || pkg?.price === 0 || test.isPurchased || test.isDemo || test.price === 0) ? (
               <TouchableOpacity
-                style={styles.startBtn}
+                style={[
+                  styles.startBtn,
+                  isNotLive && { backgroundColor: colors.gray300, opacity: 0.75 },
+                ]}
+                disabled={isNotLive}
                 onPress={() => navigation.navigate('TestDetail', { testId: test.id })}
               >
-                <Text style={styles.startBtnText}>Open</Text>
+                <Text style={[styles.startBtnText, isNotLive && { color: colors.gray600 }]}>Open</Text>
               </TouchableOpacity>
             ) : (
               <TouchableOpacity
@@ -113,7 +127,8 @@ const CategoryTestsScreen: React.FC = () => {
               </TouchableOpacity>
             )}
           </View>
-        )}
+          );
+        }}
         ListEmptyComponent={
           <View style={styles.emptyContainer}>
             <Text style={styles.emptyText}>No tests in this category</Text>

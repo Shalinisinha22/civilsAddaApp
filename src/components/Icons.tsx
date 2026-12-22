@@ -94,6 +94,7 @@ export const Icons = {
   Moon: (props: { size?: number; color?: string }) => <Icon name="nightlight-round" {...props} library="material" />,
   Notifications: (props: { size?: number; color?: string }) => <Icon name="notifications-none" {...props} library="material" />,
   Tag: (props: { size?: number; color?: string }) => <Icon name="local-offer" {...props} library="material" />,
+  Search: (props: { size?: number; color?: string }) => <Icon name="search" {...props} library="material" />,
   Google: (props: { size?: number; color?: string }) => <Icon name="logo-google" {...props} library="ionicons" />,
 };
 
